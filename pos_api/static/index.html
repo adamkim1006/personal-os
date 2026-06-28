@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal OS</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<!-- CodeMirror (DSA code editor) — loaded deferred; the editor inits lazily when the DSA track opens -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<style>
+:root{--bg:#0f0f0f;--surface:#171717;--border:#2a2a2a;--border-hi:#444;--text:#e8e6e0;--muted:#6b6b6b;--dim:#333;--accent:#c8f060;--accent-d:#8aab30;--korean:#60c8f0;--se:#f0a860;--dsa:#f0607a;--career:#c860f0;--anki:#60f0a8;--sb-w:240px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+.layout{display:flex;height:100vh;overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:var(--sb-w);min-width:var(--sb-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:width .28s cubic-bezier(.4,0,.2,1),min-width .28s cubic-bezier(.4,0,.2,1);overflow:hidden;flex-shrink:0}
+.sidebar.collapsed{width:0;min-width:0;border-right:none}
+.sb-inner{display:flex;flex-direction:column;width:var(--sb-w);height:100%;flex-shrink:0}
+.sb-head{padding:24px 20px 16px;border-bottom:1px solid var(--border);white-space:nowrap}
+.logo{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.tagline{font-size:12px;color:var(--muted)}
+.sb-sec{padding:16px 20px 8px;white-space:nowrap}
+.sec-lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;font-family:'DM Mono',monospace}
+.tbtn{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;background:transparent;border:none;border-radius:6px;cursor:pointer;color:var(--muted);font-size:13px;font-family:'DM Sans',sans-serif;transition:all .15s;text-align:left;margin-bottom:2px}
+.tbtn:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.tbtn.active{color:var(--text)}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.dk{background:var(--korean)}.dse{background:var(--se)}.ddsa{background:var(--dsa)}.dc{background:var(--career)}.dr{background:var(--muted)}
+
+/* ── Track row: tbtn + ⋯ menu ── */
+.track-row{display:flex;align-items:center;gap:2px;position:relative;margin-bottom:2px}
+.track-row .tbtn{flex:1;margin-bottom:0}
+.track-menu-btn{opacity:0;width:22px;height:28px;flex-shrink:0;background:transparent;border:none;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:opacity .12s,background .12s,color .12s;font-size:14px;line-height:1;padding:0}
+.track-row:hover .track-menu-btn{opacity:1}
+.track-menu-btn:hover{background:rgba(255,255,255,.07);color:var(--text)}
+/* dropdown */
+.track-dropdown{position:absolute;left:0;top:100%;width:100%;background:#1e1e1e;border:1px solid var(--border-hi);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:100;overflow:hidden;display:none}
+.track-dropdown.open{display:block}
+.track-dd-item{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:12.5px;color:var(--muted);cursor:pointer;transition:background .1s,color .1s;font-family:'DM Sans',sans-serif;border:none;background:transparent;width:100%;text-align:left}
+.track-dd-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.track-dd-item.danger:hover{background:rgba(255,80,80,.08);color:#ff6b6b}
+.track-dd-sep{height:1px;background:var(--border);margin:3px 0}
+.sb-bot{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border);white-space:nowrap}
+.st-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.st-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);flex-shrink:0}
+.st-dot.on{background:var(--anki)}
+
+/* ── Sidebar toggle tab — lives in the layout seam, never clipped ── */
+.sb-tab{width:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;border:none;padding:0;z-index:5}
+.sb-tab-pill{width:16px;height:52px;background:var(--surface);border:1px solid var(--border);border-left:none;border-radius:0 8px 8px 0;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.sb-tab:hover .sb-tab-pill{background:var(--border)}
+.sb-tab svg{width:8px;height:8px;color:var(--muted);pointer-events:none}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0;position:relative}
+.jump-btn{position:absolute;right:30px;bottom:104px;display:none;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border-hi);color:var(--text);border-radius:18px;padding:7px 13px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:20}
+.jump-btn.show{display:flex}
+.jump-btn .jump-lbl{display:none}
+.jump-btn.has-new{border-color:var(--accent);color:var(--accent)}
+.jump-btn.has-new .jump-lbl{display:inline}
+.mlbl-toggle{cursor:pointer;user-select:none}
+.msg-toggle{margin-left:8px;color:var(--muted);font-size:9px}
+.msg-type{margin-left:8px;color:var(--muted);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0}
+.msg.collapsed .bbl{display:none}
+.chat{flex:1;overflow-y:auto;padding:32px 48px;scroll-behavior:smooth}
+.chat::-webkit-scrollbar{width:4px}
+.chat::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+/* Assistant msgs fill full chat width; user msgs cap at 560px and right-align */
+.msg{margin-bottom:24px}
+.msg.assistant{width:100%}
+.msg.user{max-width:560px;margin-left:auto}
+.mlbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:6px}
+.al{color:var(--accent-d)}.ul{color:var(--muted);text-align:right}
+.bbl{padding:18px 22px;border-radius:12px;font-size:15px;line-height:1.85}
+.assistant .bbl{background:var(--surface);border:1px solid var(--border);border-radius:4px 12px 12px 12px;width:100%}
+.user .bbl{background:rgba(200,240,96,.08);border:1px solid rgba(200,240,96,.15);border-radius:12px 4px 12px 12px}
+
+/* ── Rich markdown styles ── */
+.bbl code{font-family:'DM Mono',monospace;font-size:12.5px;background:rgba(255,255,255,.06);padding:2px 6px;border-radius:3px;color:var(--accent)}
+.bbl pre{background:#0a0a0a;border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto}
+.bbl pre code{background:none;padding:0;font-size:12.5px;color:#c8f060;line-height:1.6}
+.bbl strong{color:var(--text);font-weight:600}
+.bbl em{color:var(--korean);font-style:italic}
+.bbl h2{font-size:17px;font-weight:600;margin:22px 0 10px;color:var(--accent);letter-spacing:.02em;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.bbl h3{font-size:15px;font-weight:600;margin:18px 0 7px;color:var(--text);letter-spacing:.01em}
+.bbl h4{font-size:13px;font-weight:500;margin:12px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono',monospace}
+.bbl p{margin-bottom:10px}.bbl p:last-child{margin-bottom:0}
+.bbl ul,.bbl ol{padding-left:20px;margin:8px 0 10px}
+.bbl li{margin-bottom:5px;line-height:1.7}
+.bbl hr{border:none;border-top:1px solid var(--border);margin:18px 0}
+/* Blockquote = rule/callout */
+.bbl blockquote{border-left:3px solid var(--accent);background:rgba(200,240,96,.05);padding:10px 14px;margin:12px 0;border-radius:0 6px 6px 0;color:var(--text)}
+.bbl blockquote p{margin-bottom:0}
+/* Tables */
+.bbl table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+.bbl th{background:rgba(255,255,255,.04);padding:8px 12px;text-align:left;font-weight:500;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.bbl td{padding:9px 13px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+.bbl tr:last-child td{border-bottom:none}
+.bbl tr:hover td{background:rgba(255,255,255,.02)}
+/* Drill card */
+.bbl .drill-card{background:rgba(96,200,240,.05);border:1px solid rgba(96,200,240,.18);border-left:3px solid var(--korean);border-radius:0 10px 10px 0;padding:16px 18px;margin:16px 0}
+.bbl .drill-card .drill-label{font-family:'DM Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--korean);margin-bottom:9px;font-weight:500}
+/* Answer card */
+.bbl .answer-card{background:rgba(96,240,168,.045);border:1px solid rgba(96,240,168,.16);border-left:3px solid var(--anki);border-radius:0 10px 10px 0;padding:16px 18px;margin:16px 0}
+.bbl .answer-card .answer-label{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--anki);margin-bottom:8px}
+/* Graded feedback: correct=green, partial=amber, incorrect=red */
+.bbl .correct-card{background:rgba(96,240,168,.07);border-color:rgba(96,240,168,.3);border-left-color:#60f0a8}
+.bbl .correct-card .answer-label{color:#60f0a8}
+.bbl .partial-card{background:rgba(240,200,96,.07);border-color:rgba(240,200,96,.3);border-left-color:#f0c860}
+.bbl .partial-card .answer-label{color:#f0c860}
+.bbl .incorrect-card{background:rgba(240,100,110,.07);border-color:rgba(240,100,110,.3);border-left-color:#f0646e}
+.bbl .incorrect-card .answer-label{color:#f0646e}
+/* Concept card */
+.bbl .concept-card{background:rgba(200,240,96,.05);border:1px solid rgba(200,240,96,.18);border-radius:10px;padding:16px 18px;margin:16px 0}
+.bbl .concept-card .concept-label{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--se);margin-bottom:8px}
+
+/* ── Vocab panel — fixed overlay, never shifts main content ── */
+.vocab-panel{position:fixed;top:0;right:0;width:0;height:100vh;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;transition:width .28s cubic-bezier(.4,0,.2,1);overflow:hidden;z-index:50}
+.vocab-panel.open{width:260px}
+.vocab-inner{width:260px;display:flex;flex-direction:column;height:100%;flex-shrink:0}
+.vocab-head{padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.vocab-title{font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--korean)}
+.vocab-unit{font-size:11px;color:var(--muted);margin-top:2px}
+.vocab-close{background:transparent;border:none;cursor:pointer;color:var(--muted);padding:2px;display:flex;align-items:center;transition:color .15s}
+.vocab-close:hover{color:var(--text)}
+.vocab-body{flex:1;overflow-y:auto;padding:12px 0}
+.vocab-body::-webkit-scrollbar{width:3px}
+.vocab-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.vocab-row{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid rgba(255,255,255,.03);padding:7px 16px;transition:background .1s;cursor:default}
+.vocab-row:hover{background:rgba(255,255,255,.025)}
+.vocab-kor{font-size:14px;color:var(--text);line-height:1.4}
+.vocab-eng{font-size:12px;color:var(--muted);line-height:1.4;align-self:center}
+.vocab-item{border-bottom:1px solid rgba(255,255,255,.03)}
+.vocab-item .vocab-row{border-bottom:none}
+.vocab-ex{font-size:11.5px;color:var(--korean);padding:0 16px 8px;line-height:1.45;opacity:.85}
+.vocab-empty{padding:24px 16px;font-size:12px;color:var(--dim);text-align:center;line-height:1.6}
+/* vocab tab — fixed to right edge of viewport, slides left when panel opens */
+.vocab-tab{position:fixed;top:50%;right:0;transform:translateY(-50%);width:16px;height:52px;background:transparent;border:none;padding:0;cursor:pointer;z-index:51;display:flex;align-items:center;justify-content:center;transition:right .28s cubic-bezier(.4,0,.2,1)}
+.vocab-tab.panel-open{right:260px}
+.vocab-tab-pill{width:16px;height:52px;background:var(--surface);border:1px solid var(--border);border-right:none;border-radius:8px 0 0 8px;display:flex;align-items:center;justify-content:center;transition:background .15s;position:relative}
+.vocab-tab:hover .vocab-tab-pill{background:var(--border)}
+.vocab-tab svg{width:8px;height:8px;color:var(--muted);pointer-events:none}
+.vdot{width:5px;height:5px;border-radius:50%;background:var(--korean);position:absolute;top:9px;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .2s}
+.vocab-tab-pill.has-vocab .vdot{opacity:1}
+
+.toast{display:inline-flex;align-items:center;gap:6px;background:rgba(96,240,168,.1);border:1px solid rgba(96,240,168,.2);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--anki);font-family:'DM Mono',monospace;margin-top:8px}
+.toast-progress{background:rgba(200,240,96,.1);border-color:rgba(200,240,96,.2);color:var(--accent)}
+.toast-warn{background:rgba(240,168,96,.1);border-color:rgba(240,168,96,.25);color:var(--se)}
+.anki-caret{font-size:9px;opacity:.7}
+.restart-cmd{display:block;margin-top:5px;font-family:'DM Mono',monospace;font-size:9.5px;color:var(--muted);background:#0a0a0a;border:1px solid var(--border);border-radius:5px;padding:5px 7px;cursor:pointer;word-break:break-all;line-height:1.45;white-space:normal;transition:border-color .12s,color .12s}
+.restart-cmd:hover{border-color:var(--border-hi);color:var(--text)}
+.anki-card-list{display:none;margin-top:6px;border:1px solid var(--border);border-radius:8px;overflow:hidden;max-width:560px}
+.anki-card-list.open{display:block}
+.anki-card-row{display:grid;grid-template-columns:minmax(90px,40%) 1fr;gap:10px;padding:7px 12px;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.anki-card-row:last-child{border-bottom:none}
+.ankc-f{color:var(--text)}
+.ankc-b{color:var(--muted);line-height:1.4}
+/* ── Click-to-hear Korean (browser TTS) ── */
+.ko-tts{cursor:pointer;border-radius:3px;border-bottom:1px dotted rgba(96,200,240,.35);transition:background .12s,border-color .12s}
+.ko-tts:hover{background:rgba(96,200,240,.14);border-bottom-color:rgba(96,200,240,.75)}
+.ko-tts.speaking{background:rgba(96,200,240,.22)}
+/* ── Spoiler: hide-by-default translation/answer, click to reveal (desirable difficulty) ── */
+.spoiler{cursor:pointer;border-radius:3px;padding:0 3px;background:var(--dim);color:transparent;user-select:none;transition:background .15s,color .15s}
+.spoiler:hover{background:#3d3d3d}
+.spoiler.revealed{background:rgba(200,240,96,.08);color:var(--text);user-select:auto;cursor:default}
+/* :::reveal — a drill's answer, hidden until clicked (server-masked) */
+.reveal-card{border:1px dashed var(--border-hi);border-radius:8px;margin:14px 0;cursor:pointer}
+.reveal-tag{font-family:'DM Mono',monospace;font-size:12px;color:var(--korean);padding:12px 16px;user-select:none}
+.reveal-tag:before{content:'';}
+.reveal-body{display:none;padding:0 16px 14px}
+.reveal-card.open{cursor:default}
+.reveal-card.open .reveal-tag{display:none}
+.reveal-card.open .reveal-body{display:block}
+/* ── Vocab English hidden-by-default (retrieval) ── */
+.vocab-body.hide-en .veng{color:transparent;background:var(--dim);border-radius:3px;cursor:pointer}
+.vocab-body.hide-en .veng.revealed{color:var(--muted);background:transparent;cursor:default}
+.vocab-toggle{background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.04em;padding:3px 8px;cursor:pointer;transition:border-color .12s,color .12s}
+.vocab-toggle:hover{border-color:var(--border-hi);color:var(--text)}
+.cur{display:inline-block;width:2px;height:14px;background:var(--accent);margin-left:2px;vertical-align:middle;animation:blink .9s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.inp-area{padding:16px 40px 24px;border-top:1px solid var(--border)}
+/* DSA code editor pane (right column of .layout; opens for the DSA track) */
+.editor-pane{display:flex;flex-direction:column;width:0;min-width:0;background:var(--surface);border-left:1px solid var(--border);overflow:hidden;transition:width .2s ease}
+.editor-pane.open{width:46%}
+@media(max-width:1100px){.editor-pane.open{width:54%}}
+.editor-head{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);flex:0 0 auto}
+.editor-title{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dsa)}
+.run-btn{background:var(--dsa);color:#1a0a0e;border:none;border-radius:6px;padding:6px 15px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;cursor:pointer}
+.run-btn:hover{filter:brightness(1.1)}
+.run-btn:disabled{opacity:.5;cursor:default}
+.editor-host{flex:1;min-height:0;overflow:hidden}
+.editor-host .CodeMirror{height:100%;font-family:'DM Mono',monospace;font-size:13.5px;line-height:1.5}
+.editor-console{height:34%;min-height:96px;flex:0 0 auto;border-top:1px solid var(--border);display:flex;flex-direction:column}
+.console-head{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:7px 14px;border-bottom:1px solid var(--border)}
+.console-body{flex:1;overflow:auto;margin:0;padding:10px 14px;font-family:'DM Mono',monospace;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.console-empty,.console-meta{color:var(--muted)}
+.console-err{color:var(--dsa)}
+.editor-tools{display:flex;align-items:center;gap:10px}
+.timer{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);user-select:none;min-width:42px;text-align:right}
+.timer.running{color:var(--text)}
+.timer-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:5px;font-size:11px;padding:1px 6px;cursor:pointer;line-height:1.4}
+.timer-btn:hover{color:var(--text);border-color:var(--border-hi)}
+.tools-gap{flex:1}
+.run-btn.ghost{background:transparent;color:var(--dsa);border:1px solid var(--dsa)}
+.test-panel{flex:0 0 auto;max-height:30%;display:flex;flex-direction:column;border-top:1px solid var(--border)}
+.test-list{overflow:auto;padding:4px 0}
+.test-row{display:flex;gap:9px;align-items:flex-start;padding:4px 14px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.45}
+.test-row.tc-failrow{background:rgba(240,96,122,.07)}
+.tc-badge{flex:0 0 auto;width:13px;color:var(--muted)}
+.tc-badge.tc-pass{color:var(--anki)}
+.tc-badge.tc-fail{color:var(--dsa)}
+.tc-io code{color:var(--text)}
+.tc-got{color:var(--dsa)}
+.cm-noteline{background:rgba(240,96,122,.13)}
+.note-gutter{width:14px}
+.note-marker{color:var(--dsa);cursor:help;font-size:11px;padding-left:2px}
+.bbl pre{position:relative}
+.apply-btn{position:absolute;top:6px;right:6px;font-family:'DM Mono',monospace;font-size:10px;background:var(--dsa);color:#1a0a0e;border:none;border-radius:5px;padding:3px 9px;cursor:pointer;opacity:.85;z-index:2}
+.apply-btn:hover{opacity:1}
+.inp-row{display:flex;gap:10px;align-items:flex-end;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;transition:border-color .15s}
+.inp-row:focus-within{border-color:var(--border-hi)}
+#inp{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:15px;font-family:'DM Sans',sans-serif;resize:none;line-height:1.5;max-height:140px;min-height:24px}
+#inp::placeholder{color:var(--dim)}
+.sbtn{background:var(--accent);border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s;color:#0f0f0f}
+.sbtn:hover{opacity:.85}.sbtn:disabled{opacity:.3;cursor:default}
+.sbtn svg{width:14px;height:14px}
+.hint{font-size:11px;color:var(--dim);margin-top:8px;text-align:center;font-family:'DM Mono',monospace}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);text-align:center}
+.empty .big{font-size:32px;font-family:'DM Mono',monospace;color:var(--accent);margin-bottom:12px}
+.empty p{font-size:13px;line-height:1.6;max-width:300px}
+.thinking{display:flex;gap:4px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:4px 12px 12px 12px;width:fit-content}
+.thinking span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bounce 1.2s ease-in-out infinite}
+.thinking span:nth-child(2){animation-delay:.2s}
+.thinking span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* ── Home panel ── */
+.home{flex:1;overflow-y:auto;padding:40px 48px;display:none}
+.home.visible{display:block}
+.home-header{margin-bottom:32px}
+.home-date{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.home-title{font-size:22px;font-weight:500;color:var(--text)}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+.home-banner{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px;padding:18px 20px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.goal-stat{text-align:left}
+.goal-num{font-size:24px;font-weight:600;color:var(--accent);font-family:'DM Mono',monospace;line-height:1}
+.goal-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-family:'DM Mono',monospace;margin-top:6px}
+.track-card-prog{font-size:11px;color:var(--accent-d);margin-top:8px;font-family:'DM Mono',monospace;line-height:1.5}
+.track-card-due{color:var(--se)}
+/* ── Today's plan strip ── */
+.home-plan{margin-bottom:28px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px}
+.plan-lbl{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
+.plan-item{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;background:transparent;border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:left;margin-bottom:6px;transition:border-color .15s,background .15s;font-family:'DM Sans',sans-serif}
+.plan-item:last-child{margin-bottom:0}
+.plan-item:hover{border-color:var(--border-hi);background:#1c1c1c}
+.plan-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);width:16px;flex-shrink:0}
+.plan-track{font-size:13px;font-weight:500;flex-shrink:0;min-width:150px}
+.plan-reason{font-size:11.5px;color:var(--muted);font-family:'DM Mono',monospace}
+.plan-done{font-size:13px;color:var(--accent);padding:4px 0}
+.track-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;cursor:pointer;transition:border-color .15s,background .15s;position:relative;overflow:hidden}
+.track-card:hover{border-color:var(--border-hi);background:#1c1c1c}
+.track-card-accent{position:absolute;top:0;left:0;width:3px;height:100%}
+.track-card-label{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.track-card-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:10px;line-height:1.4}
+.track-card-meta{font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;display:flex;flex-direction:column;gap:3px}
+.track-card-lesson{font-size:12px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);line-height:1.4}
+.track-card-badge{display:inline-block;font-size:10px;font-family:'DM Mono',monospace;padding:2px 7px;border-radius:10px;margin-top:6px}
+.badge-active{background:rgba(200,240,96,.1);color:var(--accent);border:1px solid rgba(200,240,96,.2)}
+.badge-empty{background:rgba(255,255,255,.04);color:var(--dim);border:1px solid var(--border)}
+
+/* ── History & streaks panel ── */
+.history{flex:1;overflow-y:auto;padding:40px 48px;display:none}
+.history.visible{display:block}
+.hist-legend{display:flex;gap:18px;margin-bottom:28px;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+.hist-legend span{display:flex;align-items:center;gap:6px}
+.hc{width:11px;height:11px;border-radius:3px;display:inline-block}
+.hc-done{background:var(--accent)}
+.hc-missed{background:#7a2a2a}
+.hc-pending{background:var(--border-hi)}
+.hc-untracked{background:rgba(255,255,255,.04);border:1px solid var(--border)}
+.hist-track{margin-bottom:26px}
+.hist-track-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.hist-track-name{font-size:14px;font-weight:500;color:var(--text)}
+.hist-track-stats{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+.hist-streak{color:var(--accent)}
+.hist-strip{display:flex;flex-wrap:wrap;gap:4px}
+.hist-cell{width:18px;height:18px;border-radius:4px;position:relative;cursor:default}
+.hist-cell.done{background:var(--accent)}
+.hist-cell.missed{background:#7a2a2a}
+.hist-cell.pending{background:var(--border-hi);box-shadow:inset 0 0 0 1px var(--accent)}
+.hist-cell.untracked{background:rgba(255,255,255,.04);border:1px solid var(--border)}
+.hist-cell:hover::after{content:attr(data-tip);position:absolute;bottom:130%;left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:10px;font-family:'DM Mono',monospace;padding:3px 6px;border-radius:4px;white-space:nowrap;z-index:10;border:1px solid var(--border)}
+.hist-note{font-size:11.5px;color:var(--dim);font-family:'DM Mono',monospace;margin-top:8px;line-height:1.6}
+
+/* ── Landing panel ── */
+.landing{flex:1;overflow-y:auto;padding:40px 48px;display:none}
+.landing.visible{display:block}
+.roadmap{flex:1;overflow-y:auto;padding:40px 48px;display:none}
+.roadmap.visible{display:block}
+.rm-legend{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 22px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.rm-lg{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.rm-mastered{background:var(--anki)} .rm-in_progress,.rm-pending_mastery,.rm-needs_review{background:var(--se)} .rm-ready{background:var(--dsa)} .rm-locked{background:var(--dim)} .rm-not_started{background:var(--dim)}
+.rm-topic{border:1px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.rm-topic-head{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer}
+.rm-topic-head:hover{background:rgba(255,255,255,.02)}
+.rm-dot{width:9px;height:9px;border-radius:2px;flex:0 0 auto;background:var(--dim)}
+.rm-mastered .rm-dot{background:var(--anki)} .rm-in_progress .rm-dot,.rm-pending_mastery .rm-dot,.rm-needs_review .rm-dot{background:var(--se)} .rm-ready .rm-dot{background:var(--dsa)}
+.rm-name{font-weight:500;flex:1}
+.rm-locked .rm-name{color:var(--muted)}
+.rm-status{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rm-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--anki);border:1px solid var(--border);border-radius:10px;padding:1px 7px}
+.rm-detail{display:none;padding:0 16px 14px 35px;border-top:1px solid var(--border)}
+.rm-topic.open .rm-detail{display:block}
+.rm-prereqs{font-size:11px;color:var(--muted);margin:10px 0}
+.rm-chip{font-family:'DM Mono',monospace;font-size:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1px 8px;margin-right:5px}
+.rm-sol{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border:1px solid var(--border);border-radius:7px;margin:6px 0;cursor:pointer;font-size:13px}
+.rm-sol:hover{border-color:var(--border-hi)}
+.rm-sol-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap}
+.rm-sol-empty{font-size:12px;color:var(--muted);margin:8px 0}
+.rm-code{background:#0a0a0a;border:1px solid var(--border);border-radius:7px;padding:10px 12px;font-family:'DM Mono',monospace;font-size:12px;white-space:pre-wrap;margin:4px 0 8px;overflow:auto}
+.rm-practice{margin-top:10px;background:var(--dsa);color:#1a0a0e;border:none;border-radius:6px;padding:7px 14px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;cursor:pointer}
+.landing-back{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;cursor:pointer;border:none;background:transparent;padding:0;margin-bottom:28px;transition:color .15s}
+.landing-back:hover{color:var(--text)}
+.landing-track-label{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+.landing-title{font-size:24px;font-weight:500;color:var(--text);margin-bottom:4px}
+.landing-subtitle{font-size:13px;color:var(--muted);margin-bottom:28px}
+.landing-lesson-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin-bottom:24px}
+.landing-lesson-lbl{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:4px}
+.landing-lesson-title{font-size:14px;color:var(--text);font-weight:500}
+.landing-actions{display:flex;flex-direction:column;gap:8px}
+.lbtn{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;transition:border-color .15s,background .15s;width:100%}
+.lbtn:hover{border-color:var(--border-hi);background:#1c1c1c}
+.lbtn-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.lbtn-body{flex:1}
+.lbtn-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px}
+.lbtn-desc{font-size:11.5px;color:var(--muted)}
+.lbtn.primary .lbtn-icon{background:rgba(200,240,96,.12)}
+.lbtn.secondary .lbtn-icon{background:rgba(255,255,255,.05)}
+.lbtn.danger-btn .lbtn-icon{background:rgba(255,80,80,.08)}
+.lbtn.danger-btn:hover{border-color:rgba(255,80,80,.3)}
+.landing-divider{height:1px;background:var(--border);margin:8px 0}
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- ── Left sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-inner">
+      <div class="sb-head"><div class="logo">Personal OS</div><div class="tagline">Adam Kim</div></div>
+      <div class="sb-sec">
+        <div class="sec-lbl">Tracks</div>
+        <div class="track-row" id="row-korean">
+          <button class="tbtn" id="btn-korean" onclick="go('korean',this)"><span class="dot dk"></span>Korean</button>
+          <button class="track-menu-btn" onclick="openMenu(event,'menu-korean')" title="Options">···</button>
+          <div class="track-dropdown" id="menu-korean">
+            <button class="track-dd-item" onclick="regenerateLesson('korean')">↺&nbsp; Regenerate lesson</button>
+            <div class="track-dd-sep"></div>
+            <button class="track-dd-item danger" onclick="clearSession('korean')">✕&nbsp; Clear session</button>
+          </div>
+        </div>
+        <div class="track-row" id="row-se">
+          <button class="tbtn" id="btn-se" onclick="go('se',this)"><span class="dot dse"></span>Software Engineering</button>
+          <button class="track-menu-btn" onclick="openMenu(event,'menu-se')" title="Options">···</button>
+          <div class="track-dropdown" id="menu-se">
+            <button class="track-dd-item" onclick="regenerateLesson('se')">↺&nbsp; Regenerate lesson</button>
+            <div class="track-dd-sep"></div>
+            <button class="track-dd-item danger" onclick="clearSession('se')">✕&nbsp; Clear session</button>
+          </div>
+        </div>
+        <div class="track-row" id="row-dsa">
+          <button class="tbtn" id="btn-dsa" onclick="go('dsa',this)"><span class="dot ddsa"></span>DSA · Neetcode</button>
+          <button class="track-menu-btn" onclick="openMenu(event,'menu-dsa')" title="Options">···</button>
+          <div class="track-dropdown" id="menu-dsa">
+            <button class="track-dd-item" onclick="regenerateLesson('dsa')">↺&nbsp; Regenerate lesson</button>
+            <div class="track-dd-sep"></div>
+            <button class="track-dd-item danger" onclick="clearSession('dsa')">✕&nbsp; Clear session</button>
+          </div>
+        </div>
+        <div class="track-row" id="row-career">
+          <button class="tbtn" id="btn-career" onclick="go('career',this)"><span class="dot dc"></span>Career &amp; Jobs</button>
+          <button class="track-menu-btn" onclick="openMenu(event,'menu-career')" title="Options">···</button>
+          <div class="track-dropdown" id="menu-career">
+            <button class="track-dd-item" onclick="regenerateLesson('career')">↺&nbsp; Regenerate lesson</button>
+            <div class="track-dd-sep"></div>
+            <button class="track-dd-item danger" onclick="clearSession('career')">✕&nbsp; Clear session</button>
+          </div>
+        </div>
+      </div>
+      <div class="sb-sec">
+        <div class="sec-lbl">Session</div>
+        <div class="track-row" id="row-review">
+          <button class="tbtn" id="btn-review" onclick="go('review',this)"><span class="dot dr"></span>Weekly Review</button>
+          <button class="track-menu-btn" onclick="openMenu(event,'menu-review')" title="Options">···</button>
+          <div class="track-dropdown" id="menu-review">
+            <button class="track-dd-item" onclick="regenerateLesson('review')">↺&nbsp; Regenerate lesson</button>
+            <div class="track-dd-sep"></div>
+            <button class="track-dd-item danger" onclick="clearSession('review')">✕&nbsp; Clear session</button>
+          </div>
+        </div>
+        <button class="tbtn" onclick="reset()"><span class="dot" style="background:var(--dim)"></span>New session</button>
+      </div>
+      <div class="sb-sec">
+        <div class="sec-lbl">Overview</div>
+        <button class="tbtn" onclick="showHome()"><span class="dot" style="background:var(--accent)"></span>Home</button>
+        <button class="tbtn" onclick="showHistory()"><span class="dot" style="background:var(--anki)"></span>History &amp; Streaks</button>
+      </div>
+      <div class="sb-bot">
+        <div class="st-row"><span class="st-dot" id="adot"></span><span id="ast">Checking Anki...</span></div>
+        <div id="build-row" style="margin-top:10px;font-size:10px;font-family:'DM Mono',monospace;color:var(--dim)"></div>
+        <div style="margin-top:10px">
+          <a href="https://claude.ai/settings/limits" target="_blank" style="font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;text-decoration:none;display:flex;align-items:center;gap:6px" onmouseover="this.style.color='var(--muted)'" onmouseout="this.style.color='var(--dim)'">
+            <span style="font-size:14px">↗</span> Claude Max usage
+          </a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Sidebar toggle tab — in layout seam, never clipped ── -->
+  <button class="sb-tab" id="sb-tab" onclick="toggleSidebar()" title="Toggle sidebar">
+    <div class="sb-tab-pill">
+      <svg id="sb-icon" viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="5,1 1,6 5,11"/>
+      </svg>
+    </div>
+  </button>
+
+  <!-- ── Main chat area ── -->
+  <main class="main" id="main">
+
+    <!-- Home overview panel -->
+    <div class="home" id="home">
+      <div class="home-header">
+        <div class="home-date" id="home-date"></div>
+        <div class="home-title">Good to see you, Adam.</div>
+      </div>
+      <div class="home-banner" id="home-banner"></div>
+      <div class="home-plan" id="home-plan" style="display:none"></div>
+      <div class="home-grid" id="home-grid">
+        <!-- Track cards injected by JS -->
+      </div>
+    </div>
+
+    <!-- Track landing panel -->
+    <div class="landing" id="landing">
+      <button class="landing-back" onclick="showHome()">
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="6,1 2,5 6,9"/></svg>
+        Home
+      </button>
+      <div class="landing-track-label" id="landing-label"></div>
+      <div class="landing-title" id="landing-title"></div>
+      <div class="landing-subtitle" id="landing-subtitle"></div>
+      <div class="landing-lesson-box" id="landing-lesson-box" style="display:none">
+        <div class="landing-lesson-lbl">Active lesson</div>
+        <div class="landing-lesson-title" id="landing-lesson-title"></div>
+      </div>
+      <div class="landing-actions" id="landing-actions">
+        <!-- Buttons injected by JS based on track state -->
+      </div>
+    </div>
+
+    <!-- History & streaks panel -->
+    <div class="history" id="history">
+      <div class="home-header">
+        <div class="home-date">Accountability</div>
+        <div class="home-title">History &amp; Streaks</div>
+      </div>
+      <div class="hist-legend">
+        <span><i class="hc hc-done"></i> completed</span>
+        <span><i class="hc hc-missed"></i> missed</span>
+        <span><i class="hc hc-pending"></i> today</span>
+        <span><i class="hc hc-untracked"></i> before start</span>
+      </div>
+      <div id="hist-rows"><!-- per-track strips injected by JS --></div>
+      <div class="hist-note" id="hist-note"></div>
+    </div>
+
+    <!-- DSA roadmap panel -->
+    <div class="roadmap" id="roadmap">
+      <button class="landing-back" onclick="showLanding('dsa')">
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="6,1 2,5 6,9"/></svg>
+        DSA
+      </button>
+      <div class="home-header"><div class="home-date">Data Structures &amp; Algorithms</div><div class="home-title">Roadmap</div></div>
+      <div class="rm-legend">
+        <span><i class="rm-lg rm-mastered"></i> mastered</span>
+        <span><i class="rm-lg rm-in_progress"></i> in progress</span>
+        <span><i class="rm-lg rm-ready"></i> ready</span>
+        <span><i class="rm-lg rm-locked"></i> locked</span>
+      </div>
+      <div id="rm-list"><!-- topics injected by JS --></div>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat" id="chat" style="display:none">
+      <div class="empty" id="empty"><div class="big">os://</div><p>Pick a track on the left or type below.</p></div>
+    </div>
+
+    <div class="inp-area" id="inp-area" style="display:none">
+      <div class="inp-row">
+        <textarea id="inp" rows="1" placeholder="Type your response..." onkeydown="hk(event)" oninput="rs(this)"></textarea>
+        <button class="sbtn" id="sbtn" onclick="send()" title="Send">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="13" x2="8" y2="3"/><polyline points="3,8 8,3 13,8"/></svg>
+        </button>
+      </div>
+      <div class="hint">Enter to send · Shift+Enter for new line</div>
+    </div>
+    <button class="jump-btn" id="jump-btn" onclick="scrollChatToBottom()" title="Jump to latest"><span class="jump-arrow">↓</span><span class="jump-lbl">New</span></button>
+  </main>
+
+  <!-- ── DSA code editor (right column; opens only for the DSA track) ── -->
+  <aside class="editor-pane" id="editor-pane">
+    <div class="editor-head">
+      <span class="editor-title">Code · Python</span>
+      <div class="editor-tools">
+        <span class="timer" id="timer" title="Solve time">00:00</span>
+        <button class="timer-btn" id="timer-toggle" onclick="toggleTimer()" title="Start / pause timer">▶</button>
+        <button class="timer-btn" id="timer-reset" onclick="resetTimer()" title="Reset timer to 00:00">⟲</button>
+        <span class="tools-gap"></span>
+        <button class="run-btn ghost" id="test-btn" onclick="runTests()" title="Run the problem's test cases (⌘/Ctrl+Shift+Enter)" style="display:none">✓ Tests</button>
+        <button class="run-btn ghost" id="reset-code-btn" onclick="resetCode()" title="Clear the editor and start fresh">↺ Code</button>
+        <button class="run-btn ghost" id="save-btn" onclick="saveSolution()" title="Save this solution to your archive">Save</button>
+        <button class="run-btn" id="run-btn" onclick="runCode()" title="Run (⌘/Ctrl+Enter)">▶ Run</button>
+      </div>
+    </div>
+    <div class="editor-host"><textarea id="code-editor"></textarea></div>
+    <div class="test-panel" id="test-panel" style="display:none">
+      <div class="console-head" id="test-head">Tests</div>
+      <div class="test-list" id="test-list"></div>
+    </div>
+    <div class="editor-console">
+      <div class="console-head">Output</div>
+      <pre class="console-body" id="code-output"><span class="console-empty">Run your code (⌘/Ctrl+Enter) to see output here.</span></pre>
+    </div>
+  </aside>
+
+  <!-- ── Vocab tab — right edge of chat ── -->
+  <button class="vocab-tab" id="vocab-tab" onclick="toggleVocab()" title="Lesson vocabulary">
+    <div class="vocab-tab-pill" id="vocab-pill">
+      <span class="vdot"></span>
+      <svg viewBox="0 0 8 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline id="vocab-icon" points="3,1 7,6 3,11"/>
+      </svg>
+    </div>
+  </button>
+
+  <!-- ── Vocab panel — right side ── -->
+  <div class="vocab-panel" id="vocab-panel">
+    <div class="vocab-inner">
+      <div class="vocab-head">
+        <div>
+          <div class="vocab-title">Vocab</div>
+          <div class="vocab-unit" id="vocab-unit">—</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="vocab-toggle" id="vocab-toggle" onclick="toggleVocabEN()" title="Hide English to force recall">Show EN</button>
+          <button class="vocab-close" onclick="toggleVocab()" title="Close">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2" y1="2" x2="8" y2="8"/><line x1="8" y1="2" x2="2" y2="8"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="vocab-body" id="vocab-body">
+        <div class="vocab-empty">Start a Korean lesson —<br>vocab will appear here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let msgs=[],busy=false,currentTrack='',sbOpen=true,vocabOpen=false;
+// Per-track message stores — loaded from server on init
+let trackMsgs={korean:[],se:[],dsa:[],career:[],review:[]};
+
+function rs(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,140)+'px'}
+function hk(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}
+function rm(id){const el=document.getElementById(id);if(el)el.remove()}
+
+// ── Korean text-to-speech (Web Speech API — free, browser-native, no dependency) ──
+const HANGUL=/[가-힣]/;
+let koVoice=null;
+function pickKoVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const vs=window.speechSynthesis.getVoices()||[];
+  koVoice=vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('ko'))||null;
+}
+if('speechSynthesis' in window){
+  pickKoVoice();
+  window.speechSynthesis.onvoiceschanged=pickKoVoice;
+}
+function speak(text,rate,el){
+  if(!('speechSynthesis' in window)||!text) return;
+  try{
+    window.speechSynthesis.cancel();
+    document.querySelectorAll('.ko-tts.speaking').forEach(n=>n.classList.remove('speaking'));
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='ko-KR';
+    if(koVoice) u.voice=koVoice;
+    u.rate=rate||1.0;
+    if(el){el.classList.add('speaking');
+      u.onend=u.onerror=()=>el.classList.remove('speaking');}
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+// Wrap maximal runs of Korean text in clickable spans, skipping code/pre and
+// already-wrapped nodes. Safe to call repeatedly on the same root.
+function enhanceKoreanTTS(root){
+  if(!root||!('speechSynthesis' in window)) return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode(node){
+      if(!HANGUL.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+      let p=node.parentNode;
+      while(p&&p!==root){
+        const tag=p.tagName;
+        if(tag==='CODE'||tag==='PRE') return NodeFilter.FILTER_REJECT;
+        if(p.classList&&p.classList.contains('ko-tts')) return NodeFilter.FILTER_REJECT;
+        p=p.parentNode;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const targets=[];
+  while(walker.nextNode()) targets.push(walker.currentNode);
+  // A run = Korean char, optional inner Korean/space/punct, ending in Korean (or a lone char)
+  // A run = a Korean stretch; digits/% are included so numerals (2개월, 3시) don't fragment a
+  // sentence — Korean TTS reads them in Korean. Optional leading digits catch number-initial phrases.
+  const run=/\d*[ \t]*[가-힣][가-힣0-9\s.,!?~…·%:'"’"()]*[가-힣]|[가-힣]/g;
+  for(const node of targets){
+    const text=node.nodeValue; run.lastIndex=0;
+    const frag=document.createDocumentFragment(); let last=0,m;
+    while((m=run.exec(text))!==null){
+      if(m.index>last) frag.appendChild(document.createTextNode(text.slice(last,m.index)));
+      const span=document.createElement('span');
+      span.className='ko-tts'; span.textContent=m[0];
+      span.title='Click to hear · Shift-click = slower';
+      frag.appendChild(span); last=m.index+m[0].length;
+    }
+    if(last<text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag,node);
+  }
+}
+// Delegated click: any .ko-tts span (chat or vocab panel) speaks; shift = slower
+document.addEventListener('click',(e)=>{
+  const t=e.target.closest&&e.target.closest('.ko-tts');
+  if(t) speak(t.textContent,e.shiftKey?0.6:1.0,t);
+});
+
+// ── Session persistence ─────────────────────────────────────────────────────
+async function saveCurrent(){
+  if(!currentTrack||!msgs.length) return;
+  // Keep the in-memory cache in sync so resuming this track replays the LATEST
+  // messages, not the page-load snapshot. Snapshot a copy so later msgs=[] can't
+  // mutate what we stored.
+  trackMsgs[currentTrack]=[...msgs];
+  try{
+    await fetch('/save_session',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({track:currentTrack,msgs})});
+  }catch(e){}
+}
+
+async function loadSessions(){
+  try{
+    const r=await fetch('/sessions');
+    const data=await r.json();
+    for(const [track,session] of Object.entries(data)){
+      if(session.msgs&&session.msgs.length) trackMsgs[track]=session.msgs;
+    }
+  }catch(e){}
+}
+
+function restoreTrack(track, btn){
+  // Pure UI replay — sets msgs from saved data, renders chat history.
+  // Caller is responsible for setting currentTrack before calling send().
+  const saved=trackMsgs[track];
+  if(!saved||!saved.length) return false;
+  rm('empty');
+  const chat=document.getElementById('chat');
+  chat.innerHTML='';
+  msgs=[...saved];
+  for(const m of msgs){
+    const d=document.createElement('div');
+    d.className=`msg ${m.role}`;
+    const lbl=m.role==='assistant'?'Personal OS':'You';
+    const lblCls=m.role==='assistant'?'al':'ul';
+    // md() strips all protocol blocks (ANKI/LESSON/VOCAB/PROGRESS/PREREQ/CAREER_UPDATE)
+    d.innerHTML=`<div class="mlbl ${lblCls}">${lbl}</div><div class="bbl">${md(m.content)}</div>`;
+    chat.appendChild(d);
+    if(HANGUL.test(m.content)) enhanceKoreanTTS(d.querySelector('.bbl'));
+    makeCollapsible(d);
+  }
+  chat.scrollTop=chat.scrollHeight; stickBottom=true; updateJumpBtn(false);
+  // Restore last vocab panel state if any assistant message had vocab
+  for(let i=msgs.length-1;i>=0;i--){
+    if(msgs[i].role==='assistant'&&msgs[i].content.includes('VOCAB:')){
+      extractAndSetVocab(msgs[i].content);
+      break;
+    }
+  }
+  // Restore the DSA test panel from the latest TESTS: block (survives page refresh / track switch)
+  for(let i=msgs.length-1;i>=0;i--){
+    if(msgs[i].role==='assistant'&&msgs[i].content.includes('TESTS:')){
+      extractAndSetTests(msgs[i].content);
+      break;
+    }
+  }
+  return true;
+}
+
+function extractAndSetTests(text){
+  // Parse the TESTS:{...} block from a saved message and rebuild the test panel.
+  const idx=text.indexOf('TESTS:'); if(idx===-1) return false;
+  let j=idx+6; while(j<text.length&&text[j]!=='{') j++; if(j>=text.length) return false;
+  let depth=0,k=j;
+  for(;k<text.length;k++){ if(text[k]==='{')depth++; else if(text[k]==='}'){depth--; if(depth===0){k++;break;}} }
+  try{
+    const t=JSON.parse(text.slice(j,k));
+    setTests(t.entry, t.cases, t.title||'', t.compare||'exact', t.topic||'');
+    return true;
+  }catch(e){ return false; }
+}
+
+function extractAndSetVocab(text){
+  // Parse VOCAB block from saved message text
+  const idx=text.indexOf('VOCAB:');
+  if(idx===-1) return;
+  let j=idx+6;
+  while(j<text.length&&text[j]!=='{') j++;
+  if(j>=text.length) return;
+  let depth=0,k=j;
+  for(;k<text.length;k++){
+    if(text[k]==='{') depth++;
+    else if(text[k]==='}'){depth--;if(depth===0){k++;break;}}
+  }
+  try{
+    const v=JSON.parse(text.slice(j,k));
+    setVocab(v.unit||'',v.words||[]);
+  }catch(e){}
+}
+
+// ── Track menu ──────────────────────────────────────────────────────────────
+function openMenu(e, id){
+  e.stopPropagation();
+  const all=document.querySelectorAll('.track-dropdown');
+  const target=document.getElementById(id);
+  const isOpen=target.classList.contains('open');
+  all.forEach(d=>d.classList.remove('open'));
+  if(!isOpen) target.classList.add('open');
+}
+document.addEventListener('click',()=>document.querySelectorAll('.track-dropdown').forEach(d=>d.classList.remove('open')));
+
+async function clearSession(track){
+  document.querySelectorAll('.track-dropdown').forEach(d=>d.classList.remove('open'));
+  await startChat(track, 'fresh');
+}
+
+async function regenerateLesson(track){
+  document.querySelectorAll('.track-dropdown').forEach(d=>d.classList.remove('open'));
+  await startChat(track, 'new_lesson');
+}
+
+// ── Sidebar toggle ──────────────────────────────────────────────────────────
+function toggleSidebar(){
+  sbOpen=!sbOpen;
+  const sb=document.getElementById('sidebar');
+  const icon=document.getElementById('sb-icon');
+  sb.classList.toggle('collapsed',!sbOpen);
+  icon.setAttribute('points', sbOpen ? '5,1 1,6 5,11' : '3,1 7,6 3,11');
+}
+
+// ── Vocab panel ─────────────────────────────────────────────────────────────
+function toggleVocab(){
+  vocabOpen=!vocabOpen;
+  const panel=document.getElementById('vocab-panel');
+  const tab=document.getElementById('vocab-tab');
+  const icon=document.getElementById('vocab-icon');
+  panel.classList.toggle('open',vocabOpen);
+  tab.classList.toggle('panel-open',vocabOpen);
+  icon.setAttribute('points', vocabOpen ? '5,1 1,6 5,11' : '3,1 7,6 3,11');
+}
+
+function clearVocab(){
+  // Close panel and reset content when leaving Korean track
+  if(vocabOpen) toggleVocab();
+  document.getElementById('vocab-body').innerHTML='<div class="vocab-empty">Start a Korean lesson —<br>vocab will appear here.</div>';
+  document.getElementById('vocab-unit').textContent='—';
+  document.getElementById('vocab-pill').classList.remove('has-vocab');
+}
+
+function setVocabTabVisible(visible){
+  // Only show the vocab tab on Korean track
+  document.getElementById('vocab-tab').style.display = visible ? 'flex' : 'none';
+}
+
+function setVocab(unit, words){
+  const body=document.getElementById('vocab-body');
+  const unitEl=document.getElementById('vocab-unit');
+  const pill=document.getElementById('vocab-pill');
+  unitEl.textContent=unit||'Current lesson';
+  pill.classList.add('has-vocab');
+  if(!words||!words.length){
+    body.innerHTML='<div class="vocab-empty">No vocab in this block.</div>';
+    return;
+  }
+  body.classList.toggle('hide-en', vocabHideEN);
+  body.innerHTML=words.map(w=>
+    `<div class="vocab-item"><div class="vocab-row"><span class="vocab-kor ko-tts" title="Click to hear · Shift-click = slower">${esc(w.kor)}</span><span class="vocab-eng veng" title="Click to reveal">${esc(w.eng)}</span></div>${w.ex?`<div class="vocab-ex ko-tts" title="Click to hear">${esc(w.ex)}</div>`:''}</div>`
+  ).join('');
+  applyVocabHideLabel();
+  if(!vocabOpen) toggleVocab();
+}
+
+// English-hidden-by-default forces recall of meaning before checking (retrieval).
+let vocabHideEN=true;
+function applyVocabHideLabel(){
+  const b=document.getElementById('vocab-toggle');
+  if(b) b.textContent = vocabHideEN ? 'Show EN' : 'Hide EN';
+}
+function toggleVocabEN(){
+  vocabHideEN=!vocabHideEN;
+  const body=document.getElementById('vocab-body');
+  body.classList.toggle('hide-en', vocabHideEN);
+  if(vocabHideEN) body.querySelectorAll('.veng.revealed').forEach(n=>n.classList.remove('revealed'));
+  applyVocabHideLabel();
+}
+// Reveal a single English gloss on click when hidden (delegated)
+document.addEventListener('click',(e)=>{
+  const v=e.target.closest&&e.target.closest('.veng');
+  if(v&&vocabHideEN) v.classList.add('revealed');
+});
+
+// ── Markdown renderer ───────────────────────────────────────────────────────
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// Strip a `PREFIX:{...}` block with balanced-brace matching
+// Strip a `PREFIX<open>...<close>` block with DEPTH-balanced matching, so delimiters
+// inside the content (e.g. [Object] / [Verb] inside an ANKI_CARDS array) don't end it early.
+function stripDelimBlock(t, prefix, open, close){
+  let out = t, idx = out.indexOf(prefix);
+  while(idx !== -1){
+    let j = idx + prefix.length;
+    while(j < out.length && out[j] !== open) j++;
+    if(j >= out.length) break;   // open delimiter not arrived yet (streaming) — leave prefix
+    let depth = 0, k = j, closed = false;
+    for(; k < out.length; k++){
+      if(out[k]===open) depth++;
+      else if(out[k]===close){depth--; if(depth===0){k++;closed=true;break;}}
+    }
+    if(closed){ out = out.slice(0,idx) + out.slice(k); idx = out.indexOf(prefix); }
+    else { out = out.slice(0,idx); break; }  // open but no close yet (partial) — hide to end
+  }
+  return out;
+}
+function stripBraceBlock(t, prefix){ return stripDelimBlock(t, prefix, '{', '}'); }
+
+function md(raw){
+  let t = raw;
+
+  // Strip hidden protocol blocks (balanced-bracket so [Object]/[Verb] inside card text is safe)
+  t = stripDelimBlock(t, 'ANKI_CARDS:', '[', ']');
+  t = t.replace(/DASHBOARD_UPDATE:\{[\s\S]*?\}/g,'');
+  // LESSON_START/END are capture MARKERS — strip the markers but KEEP the lesson content
+  // visible (the content is both shown to the user and saved server-side for persistence).
+  t = t.replace(/LESSON_START[ \t]*\n?/g,'').replace(/\n?[ \t]*LESSON_END/g,'');
+  // Strip VOCAB:{...}, PROGRESS:{...}, PREREQ:{...}, CAREER_UPDATE:{...} with balanced-brace matching
+  t = stripBraceBlock(t, 'VOCAB:');
+  t = stripBraceBlock(t, 'PROGRESS:');
+  t = stripBraceBlock(t, 'PREREQ:');
+  t = stripBraceBlock(t, 'CAREER_UPDATE:');
+  t = stripBraceBlock(t, 'TESTS:');
+  t = stripDelimBlock(t, 'LINE_NOTE:', '[', ']');
+  t = t.trim();
+
+  // 1. Fenced code blocks (protect from further processing)
+  const codeBlocks=[];
+  t = t.replace(/```(\w*)\n([\s\S]*?)```/g,(_,lang,code)=>{
+    const i=codeBlocks.length;
+    codeBlocks.push(`<pre><code class="lang-${lang||'text'}">${esc(code.trimEnd())}</code></pre>`);
+    return `\x00CODE${i}\x00`;
+  });
+
+  // 1b. Escape raw HTML in everything that remains (code blocks are already safe as placeholders).
+  // Only < and & are injection vectors; we intentionally do NOT escape > because it's the
+  // blockquote marker (and a bare > renders fine as text anyway). Markdown syntax chars aren't
+  // HTML-special, so this doesn't disturb parsing — but it makes literal <, & from
+  // lessons/prose/comparisons ("a < b", "List<T>", "p && q") render as text instead of breaking
+  // the layout or injecting markup. Generated tags are added AFTER this, so inline code below no
+  // longer needs its own esc() (its content is already escaped).
+  t = t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+  // 2. Custom blocks. cardInner() runs inline markdown (bold/italic/code/||spoiler||) on the
+  //    body, so e.g. hidden answers actually render hidden — the inner used to be inserted raw.
+  const cardInner = s => {
+    // Protect ||spoilers|| BEFORE splitting on blank lines, so an answer that spans multiple
+    // lines (or paragraphs) stays one hidden span instead of leaking when its || markers land
+    // in different chunks.
+    const sp=[];
+    s = s.trim().replace(/\|\|([\s\S]+?)\|\|/g,(_,c)=>{ sp.push(c); return `\x00SP${sp.length-1}\x00`; });
+    let out = s.split(/\n{2,}/).map(p=>inlinemd(p.trim()).replace(/\n/g,'<br>')).join('<br><br>');
+    sp.forEach((c,i)=>{
+      const html=`<span class="spoiler" title="Click to reveal">${inlinemd(c.trim()).replace(/\n/g,'<br>')}</span>`;
+      out=out.replace(`\x00SP${i}\x00`,()=>html);
+    });
+    return out;
+  };
+  // Tolerant fence (a label/trailing spaces after the name are allowed: ":::drill (try first)"),
+  // and each card is wrapped in blank lines so the paragraph splitter always treats it as its own
+  // block even when the model forgets to leave a blank line around it.
+  const CARDS = [
+    ['drill',     'drill-card',                 'drill-label',   '✦ Drill'],
+    ['correct',   'answer-card correct-card',   'answer-label',  '✓ Correct'],
+    ['partial',   'answer-card partial-card',   'answer-label',  '≈ Partly right'],
+    ['incorrect', 'answer-card incorrect-card', 'answer-label',  '✗ Not quite'],
+    ['answer',    'answer-card',                'answer-label',  '✓ Answer'],
+    ['concept',   'concept-card',               'concept-label', '◈ Concept'],
+  ];
+  for(const [name,cls,lblcls,lbl] of CARDS){
+    const wrap=(_,inner)=>`\n\n<div class="${cls}"><div class="${lblcls}">${lbl}</div>${cardInner(inner)}</div>\n\n`;
+    // Pass 1 — explicit closing fence (::: on its own line). Content may span blank lines, but never
+    // crosses into another ::: block.
+    t = t.replace(new RegExp(':::'+name+'\\b[ \\t]*((?:(?!\\n:::[a-z])[\\s\\S])*?)\\n[ \\t]*:::[ \\t]*(?=\\n|$)','g'), wrap);
+    // Pass 2 — tolerant fallback for when the model writes the block INLINE and/or omits the closing
+    // ::: (the intermittent ":::correct …" / ":::partial …" leak): take the inline text + following
+    // non-blank, non-::: lines, ending at a blank line / the next ::: block / end of input.
+    t = t.replace(new RegExp(':::'+name+'\\b[ \\t]*([^\\n]*(?:\\n(?![ \\t]*\\n)(?!:::)[^\\n]*)*)','g'), wrap);
+  }
+  // :::reveal — a drill's answer: hidden by default, click to reveal (server-masked; can't leak).
+  {
+    const rwrap=(_,inner)=>`\n\n<div class="reveal-card" onclick="this.classList.add('open')"><div class="reveal-tag">▸ Reveal answer</div><div class="reveal-body">${cardInner(inner)}</div></div>\n\n`;
+    t = t.replace(/:::reveal\b[ \t]*((?:(?!\n:::[a-z])[\s\S])*?)\n[ \t]*:::[ \t]*(?=\n|$)/g, rwrap);
+    t = t.replace(/:::reveal\b[ \t]*([^\n]*(?:\n(?![ \t]*\n)(?!:::)[^\n]*)*)/g, rwrap);
+  }
+
+  // 3. Tables
+  t = t.replace(/((?:\|.+\|\n?)+)/g, block => {
+    const rows = block.trim().split('\n').filter(r=>r.trim());
+    if(rows.length<2) return block;
+    const isSep = r => /^\|[-: |]+\|$/.test(r.trim());
+    // Real tables have a header separator row; without one this is just text that
+    // happens to contain pipes (e.g. a line of ||spoilers||) — leave it alone.
+    if(!rows.some(isSep)) return block;
+    const parseCells = r => r.trim().replace(/^\||\|$/g,'').split('|').map(c=>`<td>${inlinemd(c.trim())}</td>`).join('');
+    const parseHeader = r => r.trim().replace(/^\||\|$/g,'').split('|').map(c=>`<th>${inlinemd(c.trim())}</th>`).join('');
+    let html='<table><thead><tr>'+parseHeader(rows[0])+'</tr></thead><tbody>';
+    for(let i=1;i<rows.length;i++){if(!isSep(rows[i]))html+=`<tr>${parseCells(rows[i])}</tr>`;}
+    return '\n\n'+html+'</tbody></table>\n\n';
+  });
+
+  // 4. Headings — wrapped in blank lines so prose on the NEXT line (single newline, which lessons
+  //    do constantly) becomes its own paragraph and still gets inline formatting, instead of riding
+  //    inside the heading's chunk and being emitted raw (bold/spoilers right after a heading).
+  t = t.replace(/^#### (.+)$/gm,(_,h)=>`\n\n<h4>${inlinemd(h)}</h4>\n\n`);
+  t = t.replace(/^### (.+)$/gm,(_,h)=>`\n\n<h3>${inlinemd(h)}</h3>\n\n`);
+  t = t.replace(/^## (.+)$/gm,(_,h)=>`\n\n<h2>${inlinemd(h)}</h2>\n\n`);
+  t = t.replace(/^# (.+)$/gm,(_,h)=>`\n\n<h2>${inlinemd(h)}</h2>\n\n`);
+
+  // 5. Horizontal rules
+  t = t.replace(/^---+$/gm,'\n\n<hr>\n\n');
+
+  // 6. Blockquotes (isolated, same reason as headings)
+  t = t.replace(/((?:^> .+\n?)+)/gm, block => {
+    const inner = block.replace(/^> ?/gm,'').trim();
+    return `\n\n<blockquote><p>${inlinemd(inner)}</p></blockquote>\n\n`;
+  });
+
+  // 7. Unordered lists
+  t = t.replace(/((?:^[-*] .+\n?)+)/gm, block => {
+    const items = block.trim().split('\n').map(l=>l.replace(/^[-*] /,'').trim());
+    return '\n\n<ul>'+items.map(i=>`<li>${inlinemd(i)}</li>`).join('')+'</ul>\n\n';
+  });
+
+  // 8. Ordered lists
+  t = t.replace(/((?:^\d+\. .+\n?)+)/gm, block => {
+    const items = block.trim().split('\n').map(l=>l.replace(/^\d+\. /,'').trim());
+    return '\n\n<ol>'+items.map(i=>`<li>${inlinemd(i)}</li>`).join('')+'</ol>\n\n';
+  });
+
+  // 9. Paragraphs — split on double newlines
+  t = t.split(/\n{2,}/).map(chunk=>{
+    chunk = chunk.trim();
+    if(!chunk) return '';
+    if(/^<(h[1-4]|ul|ol|li|table|blockquote|pre|div|hr)/.test(chunk)) return chunk;
+    return `<p>${inlinemd(chunk)}</p>`;
+  }).join('');
+
+  // 10. Single newlines within paragraphs
+  t = t.replace(/([^>])\n([^<])/g,'$1<br>$2');
+
+  // Restore code blocks (function replacement so $ / $1 inside code aren't treated as backrefs)
+  codeBlocks.forEach((b,i)=>{ t=t.replace(`\x00CODE${i}\x00`,()=>b); });
+
+  return t;
+}
+
+function inlinemd(t){
+  return t
+    // ||spoiler|| — hide-by-default, click to reveal (run first so inner text still gets formatted).
+    // [\s\S] (not .) so a spoiler spanning a line break still matches and stays hidden.
+    .replace(/\|\|([\s\S]+?)\|\|/g,(_,c)=>`<span class="spoiler" title="Click to reveal">${c}</span>`)
+    .replace(/`([^`]+)`/g,(_,c)=>`<code>${c}</code>`)  // content already HTML-escaped up front in md()
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/~~(.+?)~~/g,'<del>$1</del>');
+}
+
+// Reveal a spoiler on click (delegated — survives re-renders)
+document.addEventListener('click',(e)=>{
+  const s=e.target.closest&&e.target.closest('.spoiler');
+  if(s) s.classList.add('revealed');
+});
+
+function addMsg(role,text){
+  rm('empty');
+  const chat=document.getElementById('chat');
+  const d=document.createElement('div');
+  d.className=`msg ${role}`;
+  d.innerHTML=`<div class="mlbl ${role==='assistant'?'al':'ul'}">${role==='assistant'?'Personal OS':'You'}</div><div class="bbl">${md(text)}</div>`;
+  chat.appendChild(d);
+  keepScroll(true);
+  const bbl=d.querySelector('.bbl');
+  if(text&&HANGUL.test(text)) enhanceKoreanTTS(bbl);
+  makeCollapsible(d);
+  return bbl;
+}
+function addThinking(){
+  rm('empty');
+  const chat=document.getElementById('chat');
+  const d=document.createElement('div');
+  d.className='msg assistant';d.id='thinking';
+  d.innerHTML='<div class="mlbl al">Personal OS</div><div class="thinking"><span></span><span></span><span></span></div>';
+  chat.appendChild(d);
+  keepScroll(false);
+}
+
+// ── Smart scroll: stick to bottom only if already there; otherwise show a jump button ──
+let stickBottom=true;
+function nearBottom(){ const c=document.getElementById('chat'); return c.scrollHeight - c.scrollTop - c.clientHeight < 90; }
+function scrollChatToBottom(){ const c=document.getElementById('chat'); c.scrollTop=c.scrollHeight; stickBottom=true; updateJumpBtn(false); }
+function keepScroll(newContent){ if(stickBottom){ const c=document.getElementById('chat'); c.scrollTop=c.scrollHeight; } else if(newContent) updateJumpBtn(true); }
+function updateJumpBtn(hasNew){
+  const b=document.getElementById('jump-btn'); if(!b)return;
+  if(stickBottom) b.classList.remove('show','has-new');
+  else { b.classList.add('show'); if(hasNew) b.classList.add('has-new'); }
+}
+
+// ── Collapsible messages: click the label to collapse to a one-line type chip ──
+function msgTypeLabel(bbl){
+  const h=bbl.querySelector('h2,h3'); if(h) return h.textContent.trim();
+  if(bbl.querySelector('.drill-card')) return 'Drill';
+  if(bbl.querySelector('.concept-card')) return 'Concept';
+  if(bbl.querySelector('.answer-card')) return 'Feedback';
+  if(bbl.querySelector('table')) return 'Reference';
+  const t=(bbl.textContent||'').trim().replace(/\s+/g,' ');
+  return (t.slice(0,48)+(t.length>48?'…':'')) || 'Message';
+}
+function makeCollapsible(msgEl){
+  if(!msgEl||msgEl.querySelector('.msg-toggle'))return;
+  const lbl=msgEl.querySelector('.mlbl'), bbl=msgEl.querySelector('.bbl');
+  if(!lbl||!bbl)return;
+  const chip=document.createElement('span'); chip.className='msg-type';
+  const chev=document.createElement('span'); chev.className='msg-toggle'; chev.textContent='▾';
+  lbl.appendChild(chev); lbl.appendChild(chip); lbl.classList.add('mlbl-toggle');
+  lbl.onclick=()=>{ const col=msgEl.classList.toggle('collapsed'); chev.textContent=col?'▸':'▾'; chip.textContent=col?msgTypeLabel(bbl):''; };
+}
+
+async function send(override, fresh=false){
+  if(busy)return;
+  const inp=document.getElementById('inp');
+  const text=override||inp.value.trim();
+  if(!text)return;
+  if(!override){inp.value='';inp.style.height='auto';}
+  stickBottom=true;  // sending → follow to the bottom
+  addMsg('user',text);
+  msgs.push({role:'user',content:text});
+  busy=true;
+  document.getElementById('sbtn').disabled=true;
+  addThinking();
+  let full='',bbl=null;
+  try{
+    const body={messages:msgs,track:currentTrack,fresh};
+    if(currentTrack==='dsa'&&cmEditor){ body.code=cmEditor.getValue(); body.code_output=lastRunOutput||''; }
+    const r=await fetch('/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const reader=r.body.getReader();const dec=new TextDecoder();
+    while(true){
+      const{done,value}=await reader.read();if(done)break;
+      for(const line of dec.decode(value).split('\n')){
+        if(!line.startsWith('data: '))continue;
+        try{
+          const d=JSON.parse(line.slice(6));
+          if(d.type==='text'){
+            if(!bbl){rm('thinking');bbl=addMsg('assistant','');const cur=document.createElement('span');cur.className='cur';cur.id='cur';bbl.appendChild(cur);}
+            full+=d.text;
+            // Hide metadata protocol blocks live; but for LESSON, strip only the markers so the
+            // lesson content shows (and streams) to the user instead of vanishing.
+            let show = full
+              .replace(/DASHBOARD_UPDATE:\{[\s\S]*?\}/g,'')
+              .replace(/LESSON_START[ \t]*\n?/g,'')
+              .replace(/\n?[ \t]*LESSON_END/g,'');
+            show = stripDelimBlock(show, 'ANKI_CARDS:', '[', ']');
+            show = stripBraceBlock(show, 'VOCAB:');
+            show = stripBraceBlock(show, 'PROGRESS:');
+            show = stripBraceBlock(show, 'PREREQ:');
+            show = stripBraceBlock(show, 'CAREER_UPDATE:');
+            show = stripBraceBlock(show, 'TESTS:');
+            show = stripDelimBlock(show, 'LINE_NOTE:', '[', ']');
+            bbl.innerHTML=md(show);
+            const cur=document.createElement('span');cur.className='cur';cur.id='cur';bbl.appendChild(cur);
+            keepScroll(true);
+          }else if(d.type==='anki'){
+            rm('cur');
+            const kind=d.kind==='vocab'?'vocab ':'';
+            if(d.count){
+              const label=d.kind==='flushed'?`+ ${d.count} queued Anki cards now added`:`+ ${d.count} ${kind}Anki cards added`;
+              const cards=d.cards||[];
+              const t=document.createElement('div');t.className='toast';
+              t.innerHTML=label+(cards.length?` <span class="anki-caret">▸</span>`:'');
+              if(bbl)bbl.appendChild(t);
+              if(cards.length){
+                t.style.cursor='pointer';
+                const list=document.createElement('div');list.className='anki-card-list';
+                list.innerHTML=cards.map(c=>{
+                  const back=(c.back||'').replace(/<br\s*\/?>/gi,' — ').replace(/<\/?i>/gi,'');
+                  return `<div class="anki-card-row"><span class="ankc-f">${esc(c.front||'')}</span><span class="ankc-b">${esc(back)}</span></div>`;
+                }).join('');
+                if(bbl)bbl.appendChild(list);
+                t.onclick=()=>{const open=list.classList.toggle('open');const car=t.querySelector('.anki-caret');if(car)car.textContent=open?'▾':'▸';};
+              }
+            }
+            if(d.duplicate){
+              const t=document.createElement('div');t.className='toast';t.style.opacity='.7';
+              t.innerHTML=`${d.duplicate} ${kind}card${d.duplicate>1?'s':''} already in your deck — skipped`;
+              if(bbl)bbl.appendChild(t);
+            }
+            if(d.queued){
+              const w=document.createElement('div');w.className='toast toast-warn';
+              w.innerHTML=`⚠ ${d.queued} ${kind}cards queued — Anki was offline; they'll be added next session`;
+              if(bbl)bbl.appendChild(w);
+            }
+          }else if(d.type==='vocab_missing'){
+            rm('cur');
+            const w=document.createElement('div');w.className='toast toast-warn';
+            w.innerHTML='⚠ No vocab block this lesson — nothing added to Anki or the sidebar';
+            if(bbl)bbl.appendChild(w);
+          }else if(d.type==='vocab'){
+            setVocab(d.unit, d.words);
+          }else if(d.type==='tests'){
+            setTests(d.entry, d.cases, d.title, d.compare, d.topic);
+          }else if(d.type==='line_notes'){
+            highlightLines(d.notes);
+          }else if(d.type==='progress'){
+            rm('cur');
+            const t=document.createElement('div');t.className='toast toast-progress';
+            const it=d.item||{};
+            const pend=it.pending_mastery?' · mastery pending tomorrow’s retrieval check':'';
+            t.innerHTML=`✓ Progress: ${esc(it.title||'item')} — ${esc(it.status||'')}${pend}`;
+            if(bbl)bbl.appendChild(t);
+            // Refresh cached overview so dashboard reflects new progress next time home is shown
+            loadOverview();
+          }else if(d.type==='career_update'){
+            rm('cur');
+            const e=d.entry||{};
+            const t=document.createElement('div');t.className='toast toast-progress';
+            t.innerHTML=`✓ ${esc(e.company||'application')} — ${esc(e.stage||'')}`;
+            if(bbl)bbl.appendChild(t);
+            loadOverview();
+          }else if(d.type==='lesson_saved'){
+            if(!d.ok){
+              const t=document.createElement('div');t.className='toast toast-warn';
+              t.innerHTML='⚠ Lesson not captured — may not persist on refresh';
+              if(bbl)bbl.appendChild(t);
+            }
+          }else if(d.type==='done'){rm('cur');rm('thinking');if(bbl&&HANGUL.test(full)) enhanceKoreanTTS(bbl);if(currentTrack==='dsa'&&bbl) addApplyButtons(bbl);}
+        }catch(e){}
+      }
+    }
+  }catch(e){rm('thinking');if(!bbl)bbl=addMsg('assistant','');bbl.textContent='Connection error — is the server still running?';}
+  msgs.push({role:'assistant',content:full});
+  // Persist after every completed exchange
+  await saveCurrent();
+  busy=false;document.getElementById('sbtn').disabled=false;
+  document.getElementById('inp').focus();
+}
+
+// ── Panel switching ──────────────────────────────────────────────────────────
+let overviewData = {};
+
+async function showHome(){
+  document.getElementById('home').classList.add('visible');
+  document.getElementById('landing').classList.remove('visible');
+  document.getElementById('history').classList.remove('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('inp-area').style.display='none';
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  clearVocab();
+  setVocabTabVisible(false);
+  await saveCurrent();
+  msgs=[];
+  currentTrack='';
+  loadOverview().then(renderHome);
+}
+
+async function showHistory(){
+  document.getElementById('home').classList.remove('visible');
+  document.getElementById('landing').classList.remove('visible');
+  document.getElementById('history').classList.add('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('inp-area').style.display='none';
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  clearVocab();
+  setVocabTabVisible(false);
+  await saveCurrent();
+  msgs=[];
+  currentTrack='';
+  renderHistory();
+}
+
+function renderHistory(){
+  const labels={korean:'Korean',se:'Software Engineering',dsa:'Data Structures & Algorithms',career:'Career & Jobs'};
+  fetch('/history').then(r=>r.json()).then(h=>{
+    const rows = h.tracks||{};
+    const order=['korean','se','dsa','career'];
+    const fmt=(iso)=>{const[y,m,d]=iso.split('-');return `${m}/${d}`;};
+    document.getElementById('hist-rows').innerHTML = order.map(t=>{
+      const row=rows[t]||{cells:[],streak:0,done_total:0,missed_total:0};
+      const cells=row.cells.map(c=>{
+        const tip=`${fmt(c.date)} · ${c.status}`;
+        return `<div class="hist-cell ${c.status}" data-tip="${tip}"></div>`;
+      }).join('');
+      return `<div class="hist-track">
+        <div class="hist-track-head">
+          <div class="hist-track-name">${labels[t]}</div>
+          <div class="hist-track-stats"><span class="hist-streak">🔥 ${row.streak}d streak</span> · ${row.done_total} done · ${row.missed_total} missed</div>
+        </div>
+        <div class="hist-strip">${cells}</div>
+      </div>`;
+    }).join('');
+    const start = h.start_date||'—';
+    document.getElementById('hist-note').textContent =
+      `Tracking since ${start}. A day counts as done when you complete a real session on that track. Today stays "today" until you do it — it only becomes "missed" once the day passes.`;
+  }).catch(()=>{
+    document.getElementById('hist-rows').innerHTML='<div class="hist-note">Could not load history.</div>';
+  });
+}
+
+function showLanding(track){
+  document.getElementById('home').classList.remove('visible');
+  document.getElementById('history').classList.remove('visible');
+  document.getElementById('landing').classList.add('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('inp-area').style.display='none';
+
+  const labels={korean:'Korean',se:'Software Engineering',dsa:'Data Structures & Algorithms',career:'Career & Jobs',review:'Weekly Review'};
+  const colors={korean:'var(--korean)',se:'var(--se)',dsa:'var(--dsa)',career:'var(--career)',review:'var(--muted)'};
+  const d = overviewData[track] || {};
+  const hasSaved = d.has_session;
+  const hasLesson = d.has_lesson;
+
+  document.getElementById('landing-label').textContent = labels[track];
+  document.getElementById('landing-label').style.color = colors[track];
+  document.getElementById('landing-title').textContent = labels[track];
+
+  // Subtitle
+  let sub = '';
+  if(hasSaved) sub = `${d.exchanges} exchange${d.exchanges!==1?'s':''} · saved ${d.saved||'today'}`;
+  else sub = 'No session yet';
+  document.getElementById('landing-subtitle').textContent = sub;
+
+  // Active lesson box
+  if(hasLesson){
+    document.getElementById('landing-lesson-box').style.display='block';
+    document.getElementById('landing-lesson-title').textContent = d.lesson_title || 'Active lesson';
+  } else {
+    document.getElementById('landing-lesson-box').style.display='none';
+  }
+
+  // Action buttons
+  const starters={
+    korean:"This is a fresh Korean session. Read my vault state and start the next HTSK lesson.",
+    se:"This is a fresh Software Engineering session. Read my vault state and start the next SE concept.",
+    dsa:"This is a fresh DSA session. Read my vault state and start the next Neetcode topic — hand me a problem to solve first.",
+    career:"This is a fresh Career & Jobs session. Read my vault state, resume.md, and interview-stories.md, then help me with the most pressing career task.",
+    review:"This is a fresh Weekly Review session. Read my vault state and run my weekly review."
+  };
+
+  const btn = document.getElementById('btn-'+track);
+  let actions = '';
+
+  if(hasSaved && hasLesson){
+    actions = `
+      <button class="lbtn primary" onclick="startChat('${track}','resume')">
+        <div class="lbtn-icon">▶</div>
+        <div class="lbtn-body"><div class="lbtn-title">Continue session</div><div class="lbtn-desc">Resume where you left off — lesson and history intact</div></div>
+      </button>
+      <button class="lbtn secondary" onclick="startChat('${track}','new_lesson')">
+        <div class="lbtn-icon">→</div>
+        <div class="lbtn-body"><div class="lbtn-title">Next lesson</div><div class="lbtn-desc">Mark this one done and advance to the next — keeps your chat history</div></div>
+      </button>
+      <div class="landing-divider"></div>
+      <button class="lbtn danger-btn" onclick="startChat('${track}','fresh')">
+        <div class="lbtn-icon">✕</div>
+        <div class="lbtn-body"><div class="lbtn-title">Start fresh</div><div class="lbtn-desc">Clear session and lesson, begin from zero</div></div>
+      </button>`;
+  } else if(hasSaved){
+    actions = `
+      <button class="lbtn primary" onclick="startChat('${track}','resume')">
+        <div class="lbtn-icon">▶</div>
+        <div class="lbtn-body"><div class="lbtn-title">Continue session</div><div class="lbtn-desc">Resume where you left off</div></div>
+      </button>
+      <div class="landing-divider"></div>
+      <button class="lbtn danger-btn" onclick="startChat('${track}','fresh')">
+        <div class="lbtn-icon">✕</div>
+        <div class="lbtn-body"><div class="lbtn-title">Start fresh</div><div class="lbtn-desc">Clear session and begin from zero</div></div>
+      </button>`;
+  } else {
+    actions = `
+      <button class="lbtn primary" onclick="startChat('${track}','fresh')">
+        <div class="lbtn-icon">▶</div>
+        <div class="lbtn-body"><div class="lbtn-title">Start session</div><div class="lbtn-desc">Begin a new ${labels[track]} session</div></div>
+      </button>`;
+  }
+  document.getElementById('landing-actions').innerHTML = actions;
+  if(track==='dsa'){
+    document.getElementById('landing-actions').innerHTML += `
+      <button class="lbtn secondary" onclick="showRoadmap()">
+        <div class="lbtn-icon">🗺</div>
+        <div class="lbtn-body"><div class="lbtn-title">DSA Roadmap</div><div class="lbtn-desc">Topic dependency map · your progress &amp; saved solutions</div></div>
+      </button>`;
+  }
+}
+
+function showChat(){
+  document.getElementById('home').classList.remove('visible');
+  document.getElementById('landing').classList.remove('visible');
+  document.getElementById('history').classList.remove('visible');
+  document.getElementById('chat').style.display='flex';
+  document.getElementById('chat').style.flexDirection='column';
+  document.getElementById('chat').style.flex='1';
+  document.getElementById('inp-area').style.display='block';
+  document.getElementById('roadmap').classList.remove('visible');
+  updateEditorPane();
+}
+
+// ── DSA code editor (Phase 1: type + run, server-side execution) ──
+let cmEditor=null, editorInited=false, lastRunOutput='', currentTests=null, lastTestResult={passed:0,total:0};
+const DSA_STARTER="# Write your solution here.  ⌘/Ctrl+Enter to run.\n\n";
+function initEditor(){
+  if(editorInited) return;
+  if(typeof CodeMirror==='undefined'){ setTimeout(initEditor,150); return; }
+  cmEditor=CodeMirror.fromTextArea(document.getElementById('code-editor'),{
+    mode:'python', theme:'material-darker', lineNumbers:true, indentUnit:4, tabSize:4,
+    indentWithTabs:false, matchBrackets:true, autofocus:false,
+    gutters:['CodeMirror-linenumbers','note-gutter'],
+    extraKeys:{'Cmd-Enter':runCode,'Ctrl-Enter':runCode,
+               'Shift-Cmd-Enter':runTests,'Shift-Ctrl-Enter':runTests,
+               'Tab':cm=>cm.replaceSelection('    '),
+               'Backspace':cm=>{
+                 // In leading whitespace, delete a whole soft-tab (back to the previous 4-col stop).
+                 if(cm.somethingSelected()) return CodeMirror.Pass;
+                 const cur=cm.getCursor(), before=cm.getLine(cur.line).slice(0,cur.ch);
+                 if(before.length && /^ +$/.test(before)){
+                   const del=((before.length-1)%4)+1;
+                   cm.replaceRange('',{line:cur.line,ch:cur.ch-del},cur);
+                 } else return CodeMirror.Pass;
+               }}
+  });
+  const saved=localStorage.getItem('pos-dsa-code');
+  cmEditor.setValue(saved!=null?saved:DSA_STARTER);
+  cmEditor.on('change',(cm,ch)=>{
+    localStorage.setItem('pos-dsa-code',cmEditor.getValue());
+    // Start the solve clock when you actually start coding (not when the pane opens), once per problem.
+    if(ch.origin && ch.origin!=='setValue' && !timerInt && !timerStarted){ timerStarted=true; startTimer(); }
+  });
+  editorInited=true;
+}
+function resetCode(){
+  if(!cmEditor) return;
+  if(!confirm('Clear the editor and start fresh? Your current code will be lost.')) return;
+  const e=currentTests&&currentTests.entry;
+  cmEditor.setValue(e ? `# ${e} — write your solution.  ⌘/Ctrl+Enter to run.\n\ndef ${e}():\n    \n` : DSA_STARTER);
+  clearLineNotes(); cmEditor.focus();
+}
+async function runCode(){
+  if(!cmEditor) return;
+  clearLineNotes();
+  const out=document.getElementById('code-output'), btn=document.getElementById('run-btn');
+  btn.disabled=true; out.innerHTML='<span class="console-meta">Running…</span>';
+  try{
+    const r=await fetch('/run_code',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:cmEditor.getValue()})});
+    const d=await r.json();
+    lastRunOutput=(d.stdout||'')+(d.stderr?('\n'+d.stderr):'');  // sent to the tutor next turn
+    let html=(d.stdout?esc(d.stdout):'')+(d.stderr?`<span class="console-err">${esc(d.stderr)}</span>`:'');
+    if(!d.stdout && !d.stderr) html='<span class="console-meta">(no output)</span>';
+    out.innerHTML=html;
+  }catch(e){ out.innerHTML='<span class="console-err">Run failed: '+esc(String(e))+'</span>'; }
+  finally{ btn.disabled=false; }
+}
+function updateEditorPane(){
+  const pane=document.getElementById('editor-pane');
+  const inChat=document.getElementById('chat').style.display!=='none';
+  if(currentTrack==='dsa' && inChat){ pane.classList.add('open'); initEditor(); setTimeout(()=>cmEditor&&cmEditor.refresh(),230); }
+  else if(pane) pane.classList.remove('open');
+}
+
+// ── DSA timer (count-up; does NOT auto-start — begins on first edit or via the ▶ control) ──
+let timerSec=0, timerInt=null, timerStarted=false;
+function fmtTimer(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function _setTimerIcon(){ const b=document.getElementById('timer-toggle'); if(b){ b.textContent=timerInt?'⏸':'▶'; b.title=timerInt?'Pause timer':'Start timer'; } }
+function startTimer(){ if(timerInt)return; timerStarted=true; const t=document.getElementById('timer'); if(t)t.classList.add('running');
+  timerInt=setInterval(()=>{timerSec++; const el=document.getElementById('timer'); if(el)el.textContent=fmtTimer(timerSec);},1000); _setTimerIcon(); }
+function pauseTimer(){ if(timerInt){clearInterval(timerInt);timerInt=null;} const t=document.getElementById('timer'); if(t)t.classList.remove('running'); _setTimerIcon(); }
+function toggleTimer(){ timerInt?pauseTimer():startTimer(); }
+function resetTimer(){ pauseTimer(); timerSec=0; timerStarted=false; const t=document.getElementById('timer'); if(t)t.textContent='00:00'; }
+
+// ── DSA test cases (tutor-defined via TESTS:; run via /run_tests) ──
+function setTests(entry, cases, title, compare, topic){
+  const isNew = !currentTests || currentTests.entry!==entry;
+  currentTests={entry, cases:cases||[], title:title||'', compare:compare||'exact', topic:topic||''};
+  document.getElementById('test-head').textContent='Tests · '+entry+'()'+(title?(' — '+title):'');
+  document.getElementById('test-btn').style.display='';
+  document.getElementById('test-panel').style.display='flex';
+  renderTests(null);
+  if(isNew) resetTimer();   // new problem → fresh clock at 00:00 (starts when you begin coding)
+  setTimeout(()=>cmEditor&&cmEditor.refresh(),60);
+}
+function renderTests(results){
+  if(!currentTests)return;
+  const by={}; (results||[]).forEach(r=>by[r.i]=r);
+  document.getElementById('test-list').innerHTML=currentTests.cases.map((c,i)=>{
+    const args=(c.args||[]).map(a=>JSON.stringify(a)).join(', ');
+    const r=by[i]; let badge='○',cls='',extra='';
+    if(r){ if(r.ok){badge='✓';cls='tc-pass';} else {badge='✗';cls='tc-fail';extra=' <span class="tc-got">got '+esc(r.got)+'</span>';} }
+    return `<div class="test-row${r&&!r.ok?' tc-failrow':''}"><span class="tc-badge ${cls}">${badge}</span><span class="tc-io"><code>${esc(currentTests.entry)}(${esc(args)})</code> → <code>${esc(JSON.stringify(c.expect))}</code>${extra}</span></div>`;
+  }).join('');
+}
+async function runTests(){
+  if(!currentTests||!cmEditor)return;
+  clearLineNotes();
+  const btn=document.getElementById('test-btn'); btn.disabled=true;
+  try{
+    const r=await fetch('/run_tests',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({code:cmEditor.getValue(),entry:currentTests.entry,cases:currentTests.cases,compare:currentTests.compare})});
+    const d=await r.json();
+    const out=document.getElementById('code-output');
+    if(d.error){ out.innerHTML='<span class="console-err">'+esc(d.error)+'</span>'; return; }
+    renderTests(d.results);
+    const total=(d.results||[]).length, pass=(d.results||[]).filter(x=>x.ok).length;
+    lastTestResult={passed:pass,total:total};
+    // Guard: if nothing passed and the editor doesn't even define the tested function, the tests are
+    // almost certainly left over from a previous problem — say so instead of a cryptic 0/N NameError.
+    const entry=currentTests.entry;
+    const codeHasEntry=new RegExp('def\\s+'+entry.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*\\(').test(cmEditor.getValue());
+    let mismatch='';
+    if(total && pass===0 && !codeHasEntry){
+      mismatch=`\n<span class="console-err">⚠ These tests call ${entry}(), which your code doesn't define — they're likely from a previous problem. Ask the tutor to re-send this problem's tests.</span>`;
+    }
+    out.innerHTML=`<span class="${pass===total&&total?'tc-pass':'console-err'}">${pass}/${total} cases passed</span>`+mismatch
+      +(d.stdout?('\n'+esc(d.stdout)):'')+(d.stderr?('\n<span class="console-err">'+esc(d.stderr)+'</span>'):'');
+    lastRunOutput='Test run: '+pass+'/'+total+' passed'+(d.stderr?('\n'+d.stderr):'');
+    if(total && pass===total) saveSolution();   // auto-archive a fully-passing solution
+  }catch(e){ document.getElementById('code-output').innerHTML='<span class="console-err">Test run failed: '+esc(String(e))+'</span>'; }
+  finally{ btn.disabled=false; }
+}
+
+// ── Phase 3: tutor points to lines + applies edits ──
+let noteLines=[];
+function clearLineNotes(){
+  if(!cmEditor)return;
+  noteLines.forEach(n=>{ cmEditor.removeLineClass(n,'background','cm-noteline'); cmEditor.setGutterMarker(n,'note-gutter',null); });
+  noteLines=[];
+}
+function highlightLines(notes){
+  if(!cmEditor||!Array.isArray(notes))return;
+  clearLineNotes();
+  notes.forEach(nt=>{
+    const ln=((nt.line|0)-1);
+    if(ln<0||ln>=cmEditor.lineCount())return;
+    cmEditor.addLineClass(ln,'background','cm-noteline');
+    const mk=document.createElement('span'); mk.className='note-marker'; mk.textContent='●'; mk.title=nt.msg||'';
+    cmEditor.setGutterMarker(ln,'note-gutter',mk);
+    noteLines.push(ln);
+  });
+}
+function addApplyButtons(bbl){
+  if(currentTrack!=='dsa'||!bbl)return;
+  bbl.querySelectorAll('pre').forEach(pre=>{
+    if(pre.querySelector('.apply-btn'))return;
+    const code=pre.querySelector('code'); if(!code)return;
+    const b=document.createElement('button'); b.className='apply-btn'; b.textContent='Apply to editor';
+    b.title='Replaces your selected lines (select them first). A full def replaces everything; otherwise it inserts at the cursor.';
+    b.onclick=()=>{
+      if(!cmEditor) return;
+      const snippet=code.textContent.replace(/\n+$/,'');
+      const isFullSolution=/^def\s/m.test(snippet) && snippet.split('\n').length>=4;
+      if(cmEditor.somethingSelected()){
+        cmEditor.replaceSelection(snippet);              // replace exactly what you highlighted
+      } else if(isFullSolution){
+        cmEditor.setValue(snippet);                      // a whole solution → replace the file
+      } else {
+        cmEditor.replaceRange(snippet, cmEditor.getCursor());  // a partial fix → insert at the cursor
+      }
+      clearLineNotes(); cmEditor.focus();
+      b.textContent='Applied ✓'; setTimeout(()=>{b.textContent='Apply to editor';},1500);
+    };
+    pre.appendChild(b);
+  });
+}
+async function saveSolution(){
+  if(!cmEditor)return;
+  const ct=currentTests||{};
+  const btn=document.getElementById('save-btn');
+  try{
+    const r=await fetch('/save_solution',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entry:ct.entry||'', title:ct.title||ct.entry||'solution', code:cmEditor.getValue(),
+        topic:ct.topic||'', seconds:timerSec, passed:lastTestResult.passed, total:lastTestResult.total})});
+    const d=await r.json();
+    if(btn){ btn.textContent=d.ok?'Saved ✓':'Save failed'; setTimeout(()=>{btn.textContent='Save';},1600); }
+  }catch(e){ if(btn){btn.textContent='Save failed'; setTimeout(()=>{btn.textContent='Save';},1600);} }
+}
+
+// ── DSA roadmap (topic dependency map + saved solutions) ──
+async function showRoadmap(){
+  document.getElementById('home').classList.remove('visible');
+  document.getElementById('landing').classList.remove('visible');
+  document.getElementById('history').classList.remove('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('inp-area').style.display='none';
+  document.getElementById('roadmap').classList.add('visible');
+  await saveCurrent();
+  try{ renderRoadmap(await (await fetch('/dsa_roadmap')).json()); }
+  catch(e){ document.getElementById('rm-list').innerHTML='<div class="rm-sol-empty">Could not load roadmap.</div>'; }
+}
+function pretty(id){return (id||'').replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());}
+function renderRoadmap(data){
+  const topics=data.roadmap||[];
+  const byTopic={}; (data.solutions||[]).forEach(s=>{(byTopic[s.topic||'']=byTopic[s.topic||'']||[]).push(s);});
+  const lbl={mastered:'mastered',needs_review:'review',in_progress:'in progress',pending_mastery:'in progress',ready:'ready',locked:'locked',not_started:'not started'};
+  document.getElementById('rm-list').innerHTML=topics.map(t=>{
+    const sc=byTopic[t.id]||[];
+    const chips=(t.prereqs||[]).map(p=>`<span class="rm-chip">${esc(pretty(p))}</span>`).join('');
+    const solHtml=sc.map(s=>`<div class="rm-sol" onclick="reviewSolution('${s.slug}',this)"><span>${esc(s.title)}</span><span class="rm-sol-meta">${s.date} · ${fmtTimer(s.seconds)} · ${s.passed}/${s.total}</span></div>`).join('')||'<div class="rm-sol-empty">No saved solutions yet.</div>';
+    return `<div class="rm-topic rm-${t.status}">
+      <div class="rm-topic-head" onclick="this.parentElement.classList.toggle('open')">
+        <span class="rm-dot"></span><span class="rm-name">${esc(pretty(t.id))}</span>
+        <span class="rm-status">${lbl[t.status]||t.status}</span>${sc.length?`<span class="rm-count">${sc.length}</span>`:''}
+      </div>
+      <div class="rm-detail">
+        ${chips?`<div class="rm-prereqs">needs: ${chips}</div>`:''}
+        ${solHtml}
+        <button class="rm-practice" onclick="practiceTopic('${t.id}')">Practice this →</button>
+      </div></div>`;
+  }).join('');
+}
+async function reviewSolution(slug, el){
+  const nxt=el.nextElementSibling;
+  if(nxt && nxt.classList.contains('rm-code')){ nxt.remove(); return; }
+  try{ const d=await (await fetch('/solution/'+encodeURIComponent(slug))).json();
+    const pre=document.createElement('pre'); pre.className='rm-code'; pre.textContent=d.code||'(empty)'; el.after(pre);
+  }catch(e){}
+}
+async function practiceTopic(id){
+  currentTrack='dsa';
+  await restoreTrack('dsa');
+  showChat();
+  send('Let me practice **'+pretty(id)+'**. Give me one representative problem for this topic, with a TESTS block (include "topic":"'+id+'"). I\'ll solve it in the editor.');
+}
+
+async function startChat(track, mode){
+  // mode: 'resume' | 'new_lesson' | 'fresh'
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  const btn = document.getElementById('btn-'+track);
+  if(btn) btn.classList.add('active');
+
+  clearVocab();
+  setVocabTabVisible(track === 'korean');
+
+  await saveCurrent();
+  msgs=[];
+
+  if(mode === 'fresh'){
+    // Archive session + clear lesson file server-side
+    await fetch('/new_session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({track})});
+    trackMsgs[track]=[];
+    overviewData[track]={has_session:false,exchanges:0,saved:'',has_lesson:false,lesson_title:''};
+    currentTrack=track;
+    showChat();
+    document.getElementById('chat').innerHTML='';
+    const starters={
+      korean:"This is a fresh Korean session. Read my vault state and start the next HTSK lesson.",
+      se:"This is a fresh Software Engineering session. Read my vault state and start the next SE concept.",
+      dsa:"This is a fresh DSA session. Read my vault state and start the next Neetcode topic — hand me a problem to solve first.",
+      career:"This is a fresh Career & Jobs session. Read my vault state, resume.md, and interview-stories.md, then help me with the most pressing career task.",
+      review:"This is a fresh Weekly Review session. Read my vault state and run my weekly review."
+    };
+    send(starters[track], /*fresh=*/true);
+
+  } else if(mode === 'new_lesson'){
+    // Confirm before advancing — "Next lesson" marks the current one done and moves on.
+    if(track==='korean'){
+      const n=overviewMeta.korean_lesson;
+      const msg = n ? `Skip ahead to Lesson ${n+1}?\n\nThis marks Lesson ${n} as done and moves you to the next lesson.`
+                    : 'Skip to the next lesson? This marks the current lesson done.';
+      if(!confirm(msg)) return;
+    } else if(!confirm('Start a fresh lesson on the next topic? (keeps your chat history)')) return;
+    // Keep session history, clear just the lesson file
+    await fetch('/clear_lesson',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({track})});
+    if(overviewData[track]) overviewData[track].has_lesson=false;
+    restoreTrack(track);
+    currentTrack=track;
+    showChat();
+    send("The active lesson has been cleared. Keep our conversation history but generate a fresh lesson on the next topic.", /*fresh=*/true);
+
+  } else {
+    // resume
+    const saved=trackMsgs[track];
+    if(saved&&saved.length>0){
+      restoreTrack(track);
+      currentTrack=track;
+      showChat();
+      send("Resuming — acknowledge the current topic in one sentence and continue from where we left off. Do not repeat any lesson content.");
+    } else {
+      // Fallback: no saved session, treat as fresh
+      currentTrack=track;
+      showChat();
+      document.getElementById('chat').innerHTML='';
+      const starters={
+        korean:"This is a fresh Korean session. Read my vault state and start the next HTSK lesson.",
+        se:"This is a fresh Software Engineering session. Read my vault state and start the next SE concept.",
+        dsa:"This is a fresh DSA session. Read my vault state and start the next Neetcode topic — hand me a problem to solve first.",
+        career:"This is a fresh Career & Jobs session. Read my vault state and help me with the most pressing career task.",
+        review:"This is a fresh Weekly Review session. Read my vault state and run my weekly review."
+      };
+      send(starters[track], /*fresh=*/true);
+    }
+  }
+}
+
+// go() now shows the landing panel instead of firing Claude directly
+async function go(track, btn){
+  if(currentTrack===track && document.getElementById('chat').style.display!=='none') return;
+  await saveCurrent();
+  showLanding(track);
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+async function reset(){
+  if(currentTrack){
+    try{
+      await fetch('/new_session',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({track:currentTrack})});
+    }catch(e){}
+    trackMsgs[currentTrack]=[];
+    if(overviewData[currentTrack]) overviewData[currentTrack]={has_session:false,exchanges:0,saved:'',has_lesson:false,lesson_title:''};
+  }
+  msgs=[];currentTrack='';
+  showHome();
+}
+
+// ── Home panel rendering ─────────────────────────────────────────────────────
+let overviewMeta = {};
+
+function trackMeta(t){ return (overviewData[t]||{}); }
+
+function renderHome(){
+  const now = new Date();
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('home-date').textContent =
+    `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
+
+  const tracks=['korean','se','dsa','career','review'];
+  const labels={korean:'Korean',se:'Software Engineering',dsa:'Data Structures & Algorithms',career:'Career & Jobs',review:'Weekly Review'};
+  const colors={korean:'var(--korean)',se:'var(--se)',dsa:'var(--dsa)',career:'var(--career)',review:'var(--muted)'};
+
+  // ── Goal banner (real metrics) ──
+  const banner = document.getElementById('home-banner');
+  if(banner){
+    const d2t = overviewMeta.days_to_target;
+    const anki = overviewMeta.anki || {};
+    const due = overviewMeta.review_due || 0;
+    const apps = overviewMeta.applications || {};
+    const career = trackMeta('career').progress || {};
+    const ankiTxt = anki.available
+      ? `${anki.due} due · ${anki.reviewed_week} this week`
+      : 'Anki offline';
+    banner.innerHTML = `
+      <div class="goal-stat"><div class="goal-num">${d2t!=null?d2t:'—'}</div><div class="goal-lbl">days to target</div></div>
+      <div class="goal-stat"><div class="goal-num">${apps.sent||0}</div><div class="goal-lbl">applications sent</div></div>
+      <div class="goal-stat"><div class="goal-num">${career.mastered||0}</div><div class="goal-lbl">stories polished</div></div>
+      <div class="goal-stat"><div class="goal-num">${due}</div><div class="goal-lbl">items to review</div></div>
+      <div class="goal-stat"><div class="goal-num" style="font-size:12px;line-height:1.6;font-family:'DM Mono',monospace">${ankiTxt}</div><div class="goal-lbl">korean anki</div></div>`;
+  }
+
+  // ── Today's plan (server-decided sequencing) ──
+  const planEl = document.getElementById('home-plan');
+  if(planEl){
+    const plan = overviewMeta.plan || [];
+    planEl.style.display = 'block';
+    if(plan.length){
+      planEl.innerHTML = `<div class="plan-lbl">Today's plan — server-picked, highest leverage first</div>` +
+        plan.map((p,i)=>`<button class="plan-item" onclick="go('${p.track}',document.getElementById('btn-${p.track}'))">
+          <span class="plan-num">${i+1}</span>
+          <span class="plan-track" style="color:${colors[p.track]}">${labels[p.track]}</span>
+          <span class="plan-reason">${esc(p.reason||'')}</span>
+        </button>`).join('');
+    } else {
+      planEl.innerHTML = `<div class="plan-lbl">Today's plan</div><div class="plan-done">All tracks done today — streaks safe 🔥</div>`;
+    }
+  }
+
+  document.getElementById('home-grid').innerHTML = tracks.map(t => {
+    const d = trackMeta(t);
+    const hasSaved = d.has_session;
+    const hasLesson = d.has_lesson;
+    const p = d.progress || {};
+    const meta = hasSaved
+      ? `${d.exchanges} exchange${d.exchanges!==1?'s':''} · ${d.saved||'today'}`
+      : 'No session';
+    // Real progress line from progress.json
+    let progLine = '';
+    if((p.total||0) > 0){
+      const dueN = d.due||0;
+      const dueTxt = dueN ? ` · <span class="track-card-due">${dueN} due now</span>` : '';
+      progLine = `<div class="track-card-prog">${p.mastered||0} mastered · ${p.in_progress||0} in progress · ${p.needs_review||0} need review${dueTxt}</div>`;
+    }
+    const badge = hasSaved
+      ? `<span class="track-card-badge badge-active">active</span>`
+      : `<span class="track-card-badge badge-empty">new</span>`;
+    const lessonHtml = hasLesson
+      ? `<div class="track-card-lesson">📖 ${esc(d.lesson_title||'Active lesson')}</div>`
+      : '';
+    return `<div class="track-card" onclick="go('${t}',document.getElementById('btn-${t}'))">
+      <div class="track-card-accent" style="background:${colors[t]}"></div>
+      <div style="padding-left:8px">
+        <div class="track-card-label">${labels[t]}</div>
+        <div class="track-card-title">${hasSaved?(hasLesson?esc(d.lesson_title||labels[t]):labels[t]+' session'):('Start '+labels[t])}</div>
+        <div class="track-card-meta"><span>${meta}</span></div>
+        ${progLine}
+        ${lessonHtml}
+        ${badge}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadOverview(){
+  try{
+    const r=await fetch('/overview');
+    const data=await r.json();
+    overviewData = data.tracks || {};
+    overviewMeta = data.meta || {};
+  }catch(e){ overviewData={}; overviewMeta={}; }
+}
+
+async function chkAnki(){
+  try{const r=await fetch('/anki_status');const d=await r.json();
+    document.getElementById('adot').className='st-dot'+(d.running?' on':'');
+    document.getElementById('ast').textContent=d.running?'Anki connected':'Anki not running';
+    updateBuildStamp(d.build);
+  }catch(e){document.getElementById('ast').textContent='Anki not running';}
+}
+
+function updateBuildStamp(b){
+  const el=document.getElementById('build-row'); if(!el||!b) return;
+  if(b.stale){
+    el.style.color='';
+    const cmd=b.restart_cmd||`lsof -ti:${b.port} | xargs kill`;
+    el.innerHTML=`<div style="color:var(--se)">⚠ server stale — restart to apply</div>`
+      +`<code class="restart-cmd" title="Click to copy">${cmd}</code>`;
+    const c=el.querySelector('.restart-cmd');
+    c.onclick=()=>{
+      const done=()=>{const o=c.textContent;c.textContent='copied ✓';setTimeout(()=>{c.textContent=o;},1200);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cmd).then(done).catch(done);}else{done();}
+    };
+  }else{
+    el.textContent=`build ${b.build}`;
+    el.style.color='var(--dim)';
+    el.title=`running the current code · started ${b.started}`;
+  }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+(async()=>{
+  document.getElementById('chat').addEventListener('scroll',()=>{ stickBottom=nearBottom(); updateJumpBtn(false); });
+  await loadSessions();
+  await loadOverview();
+  chkAnki();
+  setInterval(chkAnki,10000);
+  setVocabTabVisible(false);
+  renderHome();
+  showHome();
+})();
+</script>
+</body>
+</html>
