@@ -275,6 +275,177 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
 /* ── History & streaks panel ── */
 .history{flex:1;overflow-y:auto;padding:40px 48px;display:none}
 .history.visible{display:block}
+.backlog{flex:1;overflow-y:auto;padding:40px 48px;display:none}
+.backlog.visible{display:block}
+.bl-capture{display:flex;gap:8px;margin:0 0 26px}
+.bl-capture input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:13px;font-family:inherit}
+.bl-capture input:focus{outline:none;border-color:var(--border-hi)}
+.bl-capture button{background:var(--accent);color:#16181d;border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer}
+.bl-body{line-height:1.55}
+.bl-body a{color:var(--accent);text-decoration:none}
+.bl-body a:hover{text-decoration:underline}
+.bl-body h2{margin:24px 0 8px;font-size:16px}
+.bl-body ul{margin:6px 0 10px;padding-left:20px}
+.bl-body li{margin:4px 0}
+.bl-body hr{border:none;border-top:1px solid var(--border);margin:22px 0}
+.todos{flex:1;overflow-y:auto;padding:40px 48px;display:none}
+.todos.visible{display:block}
+.td-capture{display:flex;gap:8px;margin:0 0 26px}
+.td-capture input[type=text]{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:13px;font-family:inherit}
+.td-capture input[type=date]{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-size:12px;font-family:'DM Mono',monospace;color-scheme:dark}
+.td-capture input:focus{outline:none;border-color:var(--border-hi)}
+.td-capture button{background:var(--accent);color:#16181d;border:none;border-radius:8px;padding:0 18px;font-weight:600;cursor:pointer}
+.pj-tier{margin:22px 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-family:'DM Mono',monospace}
+.pj-item{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border:1px solid var(--line);border-radius:9px;margin-bottom:9px;background:var(--card)}
+.pj-top{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.pj-name{font-weight:600;font-size:14px}
+.pj-name a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+.pj-name a:hover{color:var(--accent)}
+.pj-live{font-size:11px;color:var(--accent);text-decoration:none;font-family:'DM Mono',monospace}
+.pj-live:hover{text-decoration:underline}
+.pj-blurb{font-size:12.5px;color:var(--muted);line-height:1.5}
+.pj-meta{display:flex;gap:9px;flex-wrap:wrap;font-size:10.5px;font-family:'DM Mono',monospace;color:var(--dim);margin-top:2px}
+.pj-chip{padding:2px 7px;border:1px solid var(--line);border-radius:20px}
+.pj-risk{color:#e8a33d;border-color:#e8a33d55}
+.pj-cold{opacity:.62}
+.pj-empty{color:var(--dim);font-size:12.5px;padding:18px 2px;line-height:1.6}
+.td-empty{color:var(--muted);font-size:13px;line-height:1.6}
+.td-group{margin-bottom:22px}
+.td-group-h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;font-family:'DM Mono',monospace}
+.td-group-h .td-count{opacity:.55;margin-left:4px}
+.td-group-overdue .td-group-h{color:#f0607a}
+.td-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--surface)}
+.td-item:hover{border-color:var(--border-hi)}
+.td-item:hover .td-del{opacity:1}
+.td-check{cursor:pointer;font-size:16px;line-height:1;user-select:none}
+.td-text{flex:1;font-size:13px;cursor:text}
+.td-done .td-text{text-decoration:line-through;color:var(--muted)}
+.td-due{font-family:'DM Mono',monospace;font-size:11px;padding:2px 8px;border-radius:10px;cursor:pointer;white-space:nowrap;border:1px solid var(--border);color:var(--muted)}
+.td-due-overdue{color:#f0607a;border-color:rgba(240,96,122,.4)}
+.td-due-today{color:var(--accent);border-color:rgba(106,196,106,.45)}
+.td-adddue{opacity:.45}
+.td-del{cursor:pointer;color:var(--dim);font-size:12px;padding:0 4px;opacity:0;transition:opacity .12s}
+.td-del:hover{color:#f0607a}
+.nav-badge{display:none;background:var(--anki);color:#16181d;border-radius:9px;font-size:10px;font-weight:700;padding:0 6px;margin-left:6px;font-family:'DM Mono',monospace;vertical-align:middle}
+/* per-track lesson/topic progress strip (on each track's landing page) */
+.landing-progress{margin-top:28px;max-width:600px}
+.lp-head{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,38px));gap:6px;margin-bottom:10px}
+.lp-unit-h{font-size:12px;color:var(--muted);margin:14px 0 6px;font-family:'DM Mono',monospace}
+.lp-unit-h:first-of-type{margin-top:4px}
+.lp-cell{position:relative;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-family:'DM Mono',monospace;font-size:12px;border:1px solid var(--border)}
+.lp-star{position:absolute;top:-4px;right:-3px;font-size:10px;color:#c9a227;text-shadow:0 0 2px rgba(0,0,0,.35);pointer-events:none}
+.lp-list{display:flex;flex-direction:column;gap:6px}
+.cc-course{border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.cc-head{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;background:var(--surface)}
+.cc-head:hover{background:rgba(255,255,255,.03)}
+.cc-title{font-size:13px;font-weight:600}
+.cc-count{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)}
+.cc-bar{flex:1;height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.cc-bar span{display:block;height:100%;background:var(--se,#6ac46a);transition:width .2s}
+.cc-list{display:none;padding:4px 12px 10px}
+.cc-course.cc-open .cc-list{display:block}
+.cc-item{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px;color:var(--muted);cursor:pointer}
+.cc-item input{cursor:pointer}
+.cc-item.cc-done span{text-decoration:line-through;opacity:.6}
+/* Speed Drill */
+.sd-launch{margin-top:14px;width:100%;border:none;border-radius:10px;padding:12px;cursor:pointer;font-size:14px;font-weight:700;color:#16181d;background:linear-gradient(90deg,#e0b341,#e08a41)}
+.sd-launch:hover{filter:brightness(1.06)}
+.sd-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:200}
+.sd-modal{background:var(--surface);border:1px solid var(--border-hi);border-radius:16px;padding:26px 28px;width:min(93vw,470px);position:relative;text-align:center;min-height:330px;max-height:92vh;overflow-y:auto}
+@keyframes sdFlashOk{0%{background:rgba(106,196,106,.4)}100%{background:var(--surface)}}
+@keyframes sdFlashBad{0%{background:rgba(240,96,122,.4)}100%{background:var(--surface)}}
+.sd-modal.sd-ok{animation:sdFlashOk .4s ease-out}
+.sd-modal.sd-bad{animation:sdFlashBad .5s ease-out}
+.sd-endbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.sd-rvhead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 4px;font-family:'DM Mono',monospace}
+.sd-review{max-height:34vh;overflow-y:auto;text-align:left;border-top:1px solid var(--border)}
+.sd-rrow{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;padding:6px 4px;font-size:13px;border-bottom:1px solid var(--border);align-items:center}
+.sd-rp{color:var(--muted)}.sd-rg{text-align:center}.sd-rc{text-align:right;color:#6ac46a}
+.sd-rrow.sd-rbad .sd-rg{color:#f0607a}
+.sd-title{font-size:22px;font-weight:800;margin-bottom:6px}
+.sd-sub{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5}
+.sd-cats{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.sd-cat{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--text);font-size:13px}
+.sd-cat:hover{border-color:var(--border-hi)}
+.sd-cat.sel{border-color:var(--accent);background:rgba(106,196,106,.1)}
+.sd-best{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.sd-inrow{font-size:12px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:6px;justify-content:center}
+.sd-tog{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:12px;margin:4px 2px}
+.sd-tog.sel{border-color:var(--accent);color:var(--accent)}
+.sd-start{background:var(--accent);color:#16181d;border:none;border-radius:9px;padding:11px 26px;font-weight:700;cursor:pointer;font-size:15px}
+.sd-hud{display:flex;justify-content:space-between;align-items:center;font-family:'DM Mono',monospace;margin-bottom:20px}
+#sd-time{color:#f0607a;font-size:15px}#sd-score{color:var(--accent);font-size:20px;font-weight:700}#sd-combo{font-size:15px}
+.sd-prompt{font-size:44px;font-weight:800;margin:10px 0 8px;letter-spacing:.5px}
+.sd-fb{min-height:22px;margin-bottom:12px}.sd-x{color:#f0607a;font-size:18px}
+.sd-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sd-opt{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:16px 10px;cursor:pointer;font-size:19px;font-weight:600}
+.sd-opt:hover{border-color:var(--accent);background:rgba(106,196,106,.08)}
+.sd-typewrap{display:flex;gap:8px}
+.sd-typein{flex:1;background:var(--surface);border:1px solid var(--border-hi);border-radius:9px;padding:14px;color:var(--text);font-size:22px;text-align:center;font-family:inherit}
+.sd-typein:focus{outline:none;border-color:var(--accent)}
+.sd-submit{background:var(--accent);color:#16181d;border:none;border-radius:9px;padding:0 18px;font-size:18px;font-weight:700;cursor:pointer}
+.sd-endscore{font-size:52px;font-weight:800;color:var(--accent);margin:8px 0}
+.lp-row{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:13px}
+.lp-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.lp-name{flex:1;color:var(--text)}
+.lp-status{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+.lp-legend{display:flex;gap:16px;margin-top:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.lp-legend span{display:flex;align-items:center;gap:5px}
+.lp-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.lp-mastered{background:rgba(106,196,106,.22);border-color:rgba(106,196,106,.5);color:#8fe08f}
+.lp-needs_review{background:rgba(224,179,65,.2);border-color:rgba(224,179,65,.5);color:#e6c366}
+.lp-in_progress,.lp-pending_mastery{background:rgba(90,155,216,.2);border-color:rgba(90,155,216,.5);color:#8fbce8}
+.lp-not_started{background:transparent;border-color:var(--border);color:var(--dim)}
+.lp-dot.lp-mastered{background:#6ac46a}.lp-dot.lp-needs_review{background:#e0b341}
+.lp-dot.lp-in_progress,.lp-dot.lp-pending_mastery{background:#5a9bd8}.lp-dot.lp-not_started{background:var(--border)}
+.lp-legend i.lg-mastered{background:#6ac46a}.lp-legend i.lg-needs_review{background:#e0b341}
+.lp-legend i.lg-in_progress{background:#5a9bd8}.lp-legend i.lg-not_started{background:var(--border)}
+/* Anki review panel (Korean landing) */
+.lp-anki{margin-bottom:26px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.anki-counts{font-size:13px;color:var(--muted);margin-bottom:8px;font-family:'DM Mono',monospace}
+.anki-counts span{font-weight:700;font-size:16px}
+.ac-new{color:#5a9bd8}.ac-learn{color:#f0607a}.ac-review{color:#6ac46a}
+.lp-anki-row{font-size:13px;color:var(--muted);margin-bottom:10px}
+.lp-anki-row b{color:var(--anki);font-size:15px}
+.lp-anki-card{border:1px dashed var(--border-hi);border-radius:8px;padding:14px;text-align:center}
+.lp-anki-q{font-size:19px;color:var(--text);margin-bottom:8px}
+.lp-anki-a{font-size:14px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px}
+.lp-anki-meta{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin-top:8px}
+.anki-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--border);margin:2px 0 8px}
+.anki-bar span{height:100%}
+.anki-bar-mature{background:#6ac46a}.anki-bar-young{background:#5a9bd8}.anki-bar-new{background:var(--dim)}
+.lp-anki-vel{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:10px}
+.anki-review-btn{background:var(--accent);color:#16181d;border:none;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;margin-bottom:12px;font-size:13px}
+.anki-review-btn:hover{filter:brightness(1.05)}
+/* in-app reviewer overlay */
+.rv-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:1000}
+.rv-modal{background:var(--surface);border:1px solid var(--border-hi);border-radius:14px;padding:28px 32px;width:min(90vw,460px);position:relative;text-align:center}
+.rv-close{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+.rv-deck{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:18px}
+.rv-body{min-height:96px;display:flex;flex-direction:column;justify-content:center;gap:14px;margin-bottom:22px}
+.rv-front{font-size:34px;color:var(--text)}
+.rv-tts{font-size:17px;cursor:pointer;opacity:.65;margin-left:6px}
+.rv-back{font-size:18px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px}
+.rv-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rv-btn{border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:66px}
+.rv-btn:hover{border-color:var(--border-hi)}
+.rv-show{background:var(--accent);color:#16181d;border:none;font-weight:600;padding:11px 24px;font-size:14px}
+.rv-nr{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted)}
+.rv-ease1{border-color:rgba(240,96,122,.5)}.rv-ease2{border-color:rgba(224,179,65,.5)}
+.rv-ease3{border-color:rgba(106,196,106,.5)}.rv-ease4{border-color:rgba(90,155,216,.5)}
+.rv-done{font-size:17px;color:var(--text)}.rv-loading{color:var(--muted);font-size:13px}
+.rv-explain-wrap{margin-top:18px;border-top:1px solid var(--border);padding-top:14px}
+.rv-explain-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:12px}
+.rv-explain-btn:hover:not(:disabled){border-color:var(--border-hi);color:var(--text)}
+.rv-explain-btn:disabled{opacity:.6;cursor:default}
+.rv-counts{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);font-family:'DM Mono',monospace}
+.rv-counts:empty{display:none}
+.rv-counts span{font-weight:700;font-size:14px}
+.rv-explain{text-align:left;font-size:13px;line-height:1.55;color:var(--text)}
+.rv-explain:not(:empty){margin-top:12px}
+.rv-explain h1,.rv-explain h2,.rv-explain h3{font-size:13px;margin:10px 0 4px}
+.rv-explain p{margin:6px 0}.rv-explain ul,.rv-explain ol{margin:6px 0;padding-left:20px}
 .hist-legend{display:flex;gap:18px;margin-bottom:28px;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
 .hist-legend span{display:flex;align-items:center;gap:6px}
 .hc{width:11px;height:11px;border-radius:3px;display:inline-block}
@@ -350,7 +521,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
   <!-- ── Left sidebar ── -->
   <aside class="sidebar" id="sidebar">
     <div class="sb-inner">
-      <div class="sb-head"><div class="logo">Personal OS</div><div class="tagline">Adam Kim</div></div>
+      <div class="sb-head"><div class="logo">Personal OS</div><div class="tagline" id="tagline"></div></div>
       <div class="sb-sec">
         <div class="sec-lbl">Tracks</div>
         <div class="track-row" id="row-korean">
@@ -362,7 +533,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
             <button class="track-dd-item danger" onclick="clearSession('korean')">✕&nbsp; Clear session</button>
           </div>
         </div>
-        <div class="track-row" id="row-se">
+        <div class="track-row" id="row-se" style="display:none">
           <button class="tbtn" id="btn-se" onclick="go('se',this)"><span class="dot dse"></span>Software Engineering</button>
           <button class="track-menu-btn" onclick="openMenu(event,'menu-se')" title="Options">···</button>
           <div class="track-dropdown" id="menu-se">
@@ -371,7 +542,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
             <button class="track-dd-item danger" onclick="clearSession('se')">✕&nbsp; Clear session</button>
           </div>
         </div>
-        <div class="track-row" id="row-dsa">
+        <div class="track-row" id="row-dsa" style="display:none">
           <button class="tbtn" id="btn-dsa" onclick="go('dsa',this)"><span class="dot ddsa"></span>DSA · Neetcode</button>
           <button class="track-menu-btn" onclick="openMenu(event,'menu-dsa')" title="Options">···</button>
           <div class="track-dropdown" id="menu-dsa">
@@ -380,7 +551,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
             <button class="track-dd-item danger" onclick="clearSession('dsa')">✕&nbsp; Clear session</button>
           </div>
         </div>
-        <div class="track-row" id="row-career">
+        <div class="track-row" id="row-career" style="display:none">
           <button class="tbtn" id="btn-career" onclick="go('career',this)"><span class="dot dc"></span>Career &amp; Jobs</button>
           <button class="track-menu-btn" onclick="openMenu(event,'menu-career')" title="Options">···</button>
           <div class="track-dropdown" id="menu-career">
@@ -390,9 +561,9 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
           </div>
         </div>
       </div>
-      <div class="sb-sec">
+      <div class="sb-sec" id="sec-session" style="display:none">
         <div class="sec-lbl">Session</div>
-        <div class="track-row" id="row-review">
+        <div class="track-row" id="row-review" style="display:none">
           <button class="tbtn" id="btn-review" onclick="go('review',this)"><span class="dot dr"></span>Weekly Review</button>
           <button class="track-menu-btn" onclick="openMenu(event,'menu-review')" title="Options">···</button>
           <div class="track-dropdown" id="menu-review">
@@ -406,7 +577,10 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
       <div class="sb-sec">
         <div class="sec-lbl">Overview</div>
         <button class="tbtn" onclick="showHome()"><span class="dot" style="background:var(--accent)"></span>Home</button>
-        <button class="tbtn" onclick="showHistory()"><span class="dot" style="background:var(--anki)"></span>History &amp; Streaks</button>
+        <button class="tbtn" id="btn-history" style="display:none" onclick="showHistory()"><span class="dot" style="background:var(--anki)"></span>History &amp; Streaks</button>
+        <button class="tbtn" onclick="showBacklog()"><span class="dot" style="background:var(--accent)"></span>Learning Backlog</button>
+        <button class="tbtn" onclick="showTodos()"><span class="dot" style="background:var(--anki)"></span>To-Do<span id="todo-badge" class="nav-badge"></span></button>
+        <button class="tbtn" onclick="showProjects()"><span class="dot" style="background:var(--se)"></span>Projects<span id="proj-badge" class="nav-badge"></span></button>
       </div>
       <div class="sb-bot">
         <div class="st-row"><span class="st-dot" id="adot"></span><span id="ast">Checking Anki...</span></div>
@@ -461,6 +635,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
       <div class="landing-actions" id="landing-actions">
         <!-- Buttons injected by JS based on track state -->
       </div>
+      <div class="landing-progress" id="landing-progress"><!-- per-track lesson/topic progress --></div>
     </div>
 
     <!-- History & streaks panel -->
@@ -493,6 +668,33 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
         <span><i class="rm-lg rm-locked"></i> locked</span>
       </div>
       <div id="rm-list"><!-- topics injected by JS --></div>
+    </div>
+
+    <!-- Learning backlog panel -->
+    <div class="backlog" id="backlog">
+      <div class="home-header"><div class="home-date">Your queue</div><div class="home-title">Learning Backlog</div></div>
+      <div class="bl-capture">
+        <input id="bl-input" type="text" placeholder="Capture something to learn later… (Enter to add)" onkeydown="if(event.key==='Enter')captureBacklog()">
+        <button onclick="captureBacklog()">Add</button>
+      </div>
+      <div id="bl-body" class="bl-body"></div>
+    </div>
+
+    <!-- To-Do panel -->
+    <div class="todos" id="todos">
+      <div class="home-header"><div class="home-date">Your tasks</div><div class="home-title">To-Do</div></div>
+      <div class="td-capture">
+        <input id="td-input" type="text" placeholder="Add a task… (Enter to add)" onkeydown="if(event.key==='Enter')addTodo()">
+        <input id="td-due" type="date" title="Optional due date">
+        <button onclick="addTodo()">Add</button>
+      </div>
+      <div id="td-body" class="td-body"></div>
+    </div>
+
+    <!-- Projects panel -->
+    <div class="todos" id="projects">
+      <div class="home-header"><div class="home-date">What you've built</div><div class="home-title">Projects</div></div>
+      <div id="pj-body" class="td-body"></div>
     </div>
 
     <!-- Chat -->
@@ -539,6 +741,28 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
   </aside>
 
   <!-- ── Vocab tab — right edge of chat ── -->
+  <!-- ── Anki in-app reviewer overlay ── -->
+  <div id="review-overlay" class="rv-overlay" style="display:none">
+    <div class="rv-modal">
+      <button class="rv-close" onclick="reviewClose()" title="Close">✕</button>
+      <div class="rv-deck" id="rv-deck"></div>
+      <div class="rv-body" id="rv-body"></div>
+      <div class="rv-controls" id="rv-controls"></div>
+      <div class="rv-explain-wrap" id="rv-explain-wrap" style="display:none">
+        <button class="rv-explain-btn" id="rv-explain-btn" onclick="explainCard()">💡 Help me learn this</button>
+        <div class="rv-explain" id="rv-explain"></div>
+      </div>
+      <div class="rv-counts" id="rv-counts"></div>
+    </div>
+  </div>
+
+  <div id="speed-overlay" class="sd-overlay" style="display:none">
+    <div class="sd-modal">
+      <button class="rv-close" onclick="speedClose()" title="Close">✕</button>
+      <div id="sd-screen"></div>
+    </div>
+  </div>
+
   <button class="vocab-tab" id="vocab-tab" onclick="toggleVocab()" title="Lesson vocabulary">
     <div class="vocab-tab-pill" id="vocab-pill">
       <span class="vdot"></span>
@@ -995,6 +1219,8 @@ function md(raw){
 
 function inlinemd(t){
   return t
+    // [text](url) links — open in a new tab.
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(_,txt,url)=>`<a href="${url}" target="_blank" rel="noopener">${txt}</a>`)
     // ||spoiler|| — hide-by-default, click to reveal (run first so inner text still gets formatted).
     // [\s\S] (not .) so a spoiler spanning a line break still matches and stays hidden.
     .replace(/\|\|([\s\S]+?)\|\|/g,(_,c)=>`<span class="spoiler" title="Click to reveal">${c}</span>`)
@@ -1189,7 +1415,7 @@ async function showHome(){
   document.getElementById('home').classList.add('visible');
   document.getElementById('landing').classList.remove('visible');
   document.getElementById('history').classList.remove('visible');
-  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');document.getElementById('backlog').classList.remove('visible');document.getElementById('todos').classList.remove('visible');document.getElementById('projects').classList.remove('visible');
   document.getElementById('inp-area').style.display='none';
   document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
   clearVocab();
@@ -1204,7 +1430,7 @@ async function showHistory(){
   document.getElementById('home').classList.remove('visible');
   document.getElementById('landing').classList.remove('visible');
   document.getElementById('history').classList.add('visible');
-  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');document.getElementById('backlog').classList.remove('visible');document.getElementById('todos').classList.remove('visible');document.getElementById('projects').classList.remove('visible');
   document.getElementById('inp-area').style.display='none';
   document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
   clearVocab();
@@ -1247,7 +1473,7 @@ function showLanding(track){
   document.getElementById('home').classList.remove('visible');
   document.getElementById('history').classList.remove('visible');
   document.getElementById('landing').classList.add('visible');
-  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');document.getElementById('backlog').classList.remove('visible');document.getElementById('todos').classList.remove('visible');document.getElementById('projects').classList.remove('visible');
   document.getElementById('inp-area').style.display='none';
 
   const labels={korean:'Korean',se:'Software Engineering',dsa:'Data Structures & Algorithms',career:'Career & Jobs',review:'Weekly Review'};
@@ -1327,12 +1553,358 @@ function showLanding(track){
         <div class="lbtn-body"><div class="lbtn-title">DSA Roadmap</div><div class="lbtn-desc">Topic dependency map · your progress &amp; saved solutions</div></div>
       </button>`;
   }
+  renderTrackProgress(track);
+}
+
+// ── Anki review panel (live, from AnkiConnect via /anki_review) ──
+async function _enrichHomeAnki(){
+  try{
+    const a=await (await fetch('/anki_review')).json();
+    const el=document.getElementById('home-anki-num');
+    if(el&&a.available) el.innerHTML=`${a.due} due · ${a.mature_pct}% mature${a.leeches?` · ${a.leeches} leech`:''}`;
+  }catch(e){}
+}
+function _stripHtml(s){return (s||'').replace(/<[^>]*>/g,'').trim();}
+async function _ankiPanel(){
+  try{
+    const a=await (await fetch('/anki_review')).json();
+    if(!a.available) return `<div class="lp-anki"><div class="lp-head">Anki review</div><div class="lp-anki-meta">Anki not running — open the desktop app to sync</div></div>`;
+    const cur=a.current;
+    const card = cur
+      ? `<div class="lp-anki-card"><div class="lp-anki-q">${esc(_stripHtml(cur.front))}</div><div class="lp-anki-a">${esc(_stripHtml(cur.back))}</div></div><div class="lp-anki-meta">current card · deck: ${esc(cur.deck)}</div>`
+      : `<div class="lp-anki-meta">Open the Anki reviewer to see your current card.</div>`;
+    const total=a.total||0;
+    const pct=n=>total?(100*n/total).toFixed(1):0;
+    const bar = total?`<div class="anki-bar" title="green=mature · blue=young · gray=new">
+      <span class="anki-bar-mature" style="width:${pct(a.mature)}%"></span>
+      <span class="anki-bar-young" style="width:${pct(a.young)}%"></span>
+      <span class="anki-bar-new" style="width:${pct(a.new)}%"></span></div>`:'';
+    return `<div class="lp-anki">
+      <div class="lp-head">Anki review</div>
+      <div class="anki-counts" title="New / Learning / To review — as Anki shows for this deck">
+        <span class="ac-new">${a.new_count||0}</span> New
+        · <span class="ac-learn">${a.learn_count||0}</span> Learning
+        · <span class="ac-review">${a.review_count||0}</span> To Review</div>
+      <div class="lp-anki-row">${a.reviewed_week} reviewed this week · ${a.added_week} added this week</div>
+      ${bar}
+      <div class="lp-anki-vel">${total} cards · ${a.mature} mature (${a.mature_pct}%) · ${a.young} young · ${a.new} new${a.leeches?` · ${a.leeches} leech${a.leeches!==1?'es':''}`:''}</div>
+      ${(()=>{const n=(a.new_count||0)+(a.learn_count||0)+(a.review_count||0);return n>0?`<button class="anki-review-btn" onclick="startReview()">▶ Study ${n} card${n!==1?'s':''}</button>`:'<div class="lp-anki-meta">✓ all caught up</div>';})()}
+      ${card}
+    </div>`;
+  }catch(e){ return ''; }
+}
+
+// ── In-app Anki reviewer (drives Anki's live review via AnkiConnect) ──
+let _rvCard=null, _rvExplainAbort=null;
+async function startReview(){
+  document.getElementById('review-overlay').style.display='flex';
+  document.getElementById('rv-deck').textContent='';
+  document.getElementById('rv-body').innerHTML='<div class="rv-loading">Starting review…</div>';
+  document.getElementById('rv-controls').innerHTML='';
+  document.getElementById('rv-explain-wrap').style.display='none';
+  _rvCard=null;
+  try{
+    const d=await (await fetch('/anki_review_start',{method:'POST'})).json();
+    if(!d.available){
+      document.getElementById('rv-body').innerHTML="<div class=\"rv-done\">Anki isn't running — open the desktop app.</div>";
+      document.getElementById('rv-controls').innerHTML='<button class="rv-btn rv-ease3" onclick="reviewClose()">Close</button>';
+      return;
+    }
+    renderReviewCard(d.card, false); updateReviewCounts(d.counts);
+  }catch(e){ document.getElementById('rv-body').innerHTML='<div class="rv-done">Could not start review.</div>'; }
+}
+function updateReviewCounts(c){
+  const el=document.getElementById('rv-counts'); if(!el) return;
+  if(!c){ el.innerHTML=''; return; }
+  el.innerHTML=`<span class="ac-new">${c.new||0}</span> New · <span class="ac-learn">${c.learn||0}</span> Learning · <span class="ac-review">${c.review||0}</span> Review`;
+}
+function renderReviewCard(card, answered){
+  const body=document.getElementById('rv-body'), controls=document.getElementById('rv-controls'), deck=document.getElementById('rv-deck');
+  const exWrap=document.getElementById('rv-explain-wrap');
+  if(!card){
+    deck.textContent='';
+    body.innerHTML='<div class="rv-done">🎉 All caught up — no more cards due.</div>';
+    controls.innerHTML='<button class="rv-btn rv-ease3" onclick="reviewClose()">Done</button>';
+    exWrap.style.display='none'; _rvCard=null;
+    return;
+  }
+  // New card? reset the ephemeral explainer. Same card (Show answer) keeps any explanation shown.
+  const changed=!_rvCard||_rvCard.cardId!==card.cardId;
+  _rvCard=card;
+  exWrap.style.display='';
+  if(changed){
+    if(_rvExplainAbort){ try{_rvExplainAbort.abort();}catch(e){} _rvExplainAbort=null; }
+    document.getElementById('rv-explain').innerHTML='';
+    const eb=document.getElementById('rv-explain-btn'); eb.style.display=''; eb.disabled=false; eb.textContent='💡 Help me learn this';
+  }
+  deck.textContent=card.deck||'';
+  const front=_stripHtml(card.front), back=_stripHtml(card.back);
+  body.innerHTML=`<div class="rv-front">${esc(front)}<span class="rv-tts" title="Hear it">🔊</span></div>${answered?`<div class="rv-back">${esc(back)}</div>`:''}`;
+  const tts=body.querySelector('.rv-tts'); if(tts) tts.onclick=()=>speak(front);
+  if(front && !card.hasAudio) speak(front);  // skip TTS when the card has its own audio (Anki plays it)
+  if(!answered){
+    controls.innerHTML='<button class="rv-btn rv-show" onclick="reviewShow()">Show answer</button>';
+  } else {
+    const labels=['Again','Hard','Good','Easy'];
+    const nr=card.nextReviews||[];
+    const btns=(card.buttons&&card.buttons.length)?card.buttons:[1,2,3,4];
+    controls.innerHTML=btns.map((ease,i)=>`<button class="rv-btn rv-ease${ease}" onclick="reviewGrade(${ease})">${labels[ease-1]||('#'+ease)}${nr[i]?`<span class="rv-nr">${esc(nr[i])}</span>`:''}</button>`).join('');
+  }
+}
+async function reviewShow(){
+  try{ const d=await (await fetch('/anki_review_show',{method:'POST'})).json(); renderReviewCard(d.card, true); }catch(e){}
+}
+async function reviewGrade(ease){
+  document.getElementById('rv-controls').innerHTML='<div class="rv-loading">…</div>';
+  try{ const d=await (await fetch('/anki_review_answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ease})})).json(); renderReviewCard(d.card, false); updateReviewCounts(d.counts); }catch(e){}
+}
+// Ephemeral in-the-moment card coach — streams an explainer (examples, mnemonic, frequency,
+// nuance) for the current card. Read-only: writes nothing to Anki; purely a learning aid.
+async function explainCard(){
+  if(!_rvCard) return;
+  const out=document.getElementById('rv-explain'), btn=document.getElementById('rv-explain-btn');
+  btn.disabled=true; btn.textContent='💭 Thinking…';
+  out.innerHTML='<div class="rv-loading">…</div>';
+  if(_rvExplainAbort){ try{_rvExplainAbort.abort();}catch(e){} }
+  _rvExplainAbort=new AbortController();
+  let full='';
+  try{
+    const r=await fetch('/explain_card',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({front:_rvCard.front,back:_rvCard.back}),signal:_rvExplainAbort.signal});
+    const reader=r.body.getReader(), dec=new TextDecoder();
+    while(true){
+      const{done,value}=await reader.read(); if(done)break;
+      for(const line of dec.decode(value).split('\n')){
+        if(!line.startsWith('data: '))continue;
+        try{ const dd=JSON.parse(line.slice(6)); if(dd.type==='text'){ full+=dd.text; out.innerHTML=md(full); } }catch(e){}
+      }
+    }
+  }catch(e){ if(e.name!=='AbortError' && !full) out.innerHTML='<div class="rv-done">Could not load explanation.</div>'; }
+  btn.style.display='none';  // one explanation per card; it stays until the next card
+  _rvExplainAbort=null;
+}
+function reviewClose(){
+  document.getElementById('review-overlay').style.display='none';
+  if(_rvExplainAbort){ try{_rvExplainAbort.abort();}catch(e){} _rvExplainAbort=null; }
+  try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
+  refreshAnkiPanel();  // refresh only the Anki due count — leaves the lesson strip untouched
+}
+
+// ── Per-track lesson/topic progress (shown on each track's landing page) ──
+function _lpStatusLabel(s){return {mastered:'mastered',needs_review:'needs review',in_progress:'in progress',pending_mastery:'in progress',not_started:'not started'}[s]||s;}
+function _lpLegend(){
+  return `<div class="lp-legend">
+    <span><i class="lg-mastered"></i> mastered</span>
+    <span><i class="lg-needs_review"></i> needs review</span>
+    <span><i class="lg-in_progress"></i> in progress</span>
+    <span><i class="lg-not_started"></i> not started</span>
+    <span><span class="lp-star">✦</span> vocab consolidated (SRS)</span></div>`;
+}
+async function renderTrackProgress(track){
+  const el=document.getElementById('landing-progress');
+  if(!el) return;
+  if(track==='review'){ el.innerHTML=''; return; }  // review has no per-item lessons of its own
+  try{
+    const d=await (await fetch('/progress')).json();
+    const items=(d.progress&&d.progress[track]&&d.progress[track].items)||[];
+    if(track==='korean'){
+      const byKey={};  // "u1l3" -> status, unit-aware so units 2+ render too
+      items.forEach(it=>{const m=(it.id||'').match(/^htsk-u(\d+)-l(\d+)/);if(m)byKey['u'+m[1]+'l'+m[2]]=it.status;});
+      let units=[{unit:1,lessons:25}];
+      try{ const cu=await (await fetch('/korean_units')).json(); if(cu.units&&cu.units.length) units=cu.units; }catch(e){}
+      const multi=units.length>1;
+      let grids='';
+      for(const u of units){
+        let cells='';
+        for(let n=1;n<=u.lessons;n++){
+          const key='u'+u.unit+'l'+n;
+          const s=byKey[key]||'not_started';
+          cells+=`<div id="lp-cell-${key}" class="lp-cell lp-${s}" title="Unit ${u.unit} Lesson ${n} — ${_lpStatusLabel(s)}">${n}</div>`;
+        }
+        grids+=`${multi?`<div class="lp-unit-h">Unit ${u.unit}</div>`:''}<div class="lp-grid">${cells}</div>`;
+      }
+      // Paint the strip immediately (only needs /progress + /korean_units); the Anki panel + ✦ stars
+      // fill in async so the strip never waits on — or gets torn down by — the slower Anki calls.
+      el.innerHTML=`<div id="anki-panel" class="anki-panel-slot"><div class="rv-loading">Loading Anki…</div></div>`+
+        `<div class="lp-head">Lesson progress · HTSK${multi?'':' Unit '+units[0].unit}</div>${grids}${_lpLegend()}`+
+        `<button class="sd-launch" onclick="speedOpen()">⚡ Speed Drill — number / time / date automaticity</button>`;
+      refreshAnkiPanel();
+      applyKoreanMaturity();
+    } else {
+      const cc = track==='se' ? '<div id="course-coverage"></div>' : '';  // blaze-course coverage panel (SE only)
+      if(!items.length){
+        el.innerHTML=cc+`<div class="lp-head">Topic progress</div><div class="lp-row" style="opacity:.7">Nothing tracked yet — start a session to begin.</div>`;
+      } else {
+        const order={mastered:0,needs_review:1,pending_mastery:2,in_progress:3};
+        const rows=items.slice().sort((a,b)=>(order[a.status]??9)-(order[b.status]??9))
+          .map(it=>`<div class="lp-row"><span class="lp-dot lp-${it.status}"></span><span class="lp-name">${esc(it.title||it.id)}</span><span class="lp-status">${_lpStatusLabel(it.status)}</span></div>`).join('');
+        el.innerHTML=cc+`<div class="lp-head">Topic progress</div><div class="lp-list">${rows}</div>${_lpLegend()}`;
+      }
+      if(track==='se') renderCourseCoverage();
+    }
+  }catch(e){ el.innerHTML=''; }
+}
+
+// ══ Speed Drill — automaticity game (deterministic Korean generation, 100% client-side) ══
+const _sdR=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const _SD_SD=['','일','이','삼','사','오','육','칠','팔','구'], _SD_SU=['','십','백','천'];
+function _sdSino4(n){let s='';for(let i=3;i>=0;i--){const d=Math.floor(n/Math.pow(10,i))%10;if(d>0)s+=((d===1&&i>0)?'':_SD_SD[d])+_SD_SU[i];}return s;}
+function _sdSino(n){if(n===0)return'영';let s='';const man=Math.floor(n/10000),rest=n%10000;if(man>0)s+=(man===1?'':_sdSino4(man))+'만';if(rest>0)s+=_sdSino4(rest);return s;}
+const _SD_NO=['','하나','둘','셋','넷','다섯','여섯','일곱','여덟','아홉'],_SD_NT=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'];
+const _SD_AO=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],_SD_AT=['','열','스무','서른','마흔','쉰','예순','일흔','여든','아흔'];
+function _sdNat(n){const t=Math.floor(n/10),o=n%10;return (_SD_NT[t]||'')+(_SD_NO[o]||'');}
+function _sdAttr(n){const t=Math.floor(n/10),o=n%10;return ((o===0?_SD_AT[t]:_SD_NT[t])||'')+(_SD_AO[o]||'');}
+function _sdTime(h,m){let s=_sdAttr(h)+' 시';if(m>0)s+=' '+_sdSino(m)+' 분';return s;}
+function _sdMon(m){return m===6?'유월':m===10?'시월':_sdSino(m)+'월';}
+function _sdDate(mo,d){return _sdMon(mo)+' '+_sdSino(d)+'일';}
+const _SD_MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const _SD_DEN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], _SD_DKO=['월요일','화요일','수요일','목요일','금요일','토요일','일요일'];
+const _SD_CTR=[['개','things','📦'],['명','people','🧑'],['마리','animals','🐶'],['장','sheets','📄'],['권','books','📚'],['잔','cups','☕'],['병','bottles','🍾'],['살','yrs old','🎂'],['번','times','🔁']];
+const SD_CATS={
+  sino:{label:'Sino numbers 일이삼',gen(){const n=_sdR(1,9999);return{p:n.toLocaleString(),a:_sdSino(n)};},d(){return _sdSino(_sdR(1,9999));}},
+  native:{label:'Native numbers 하나둘',gen(){const n=_sdR(1,99);return{p:''+n,a:_sdNat(n)};},d(){return _sdNat(_sdR(1,99));}},
+  counters:{label:'Counters 개·명·살',gen(){const[c,en,e]=_SD_CTR[_sdR(0,_SD_CTR.length-1)];const n=_sdR(1,30);return{p:`${n} ${en} ${e}`,a:_sdAttr(n)+' '+c};},d(){const[c]=_SD_CTR[_sdR(0,_SD_CTR.length-1)];return _sdAttr(_sdR(1,30))+' '+c;}},
+  time:{label:'Time 시·분',gen(){const h=_sdR(1,12),m=_sdR(0,59);return{p:`${h}:${String(m).padStart(2,'0')}`,a:_sdTime(h,m),alts:m===30?[_sdAttr(h)+' 시 반']:[]};},d(){return _sdTime(_sdR(1,12),_sdR(0,59));}},
+  dates:{label:'Dates 월·일',gen(){const mo=_sdR(1,12),d=_sdR(1,28);return{p:`${_SD_MON[mo]} ${d}`,a:_sdDate(mo,d)};},d(){return _sdDate(_sdR(1,12),_sdR(1,28));}},
+  days:{label:'Days of week 요일',gen(){const i=_sdR(0,6);return{p:_SD_DEN[i],a:_SD_DKO[i]};},d(){return _SD_DKO[_sdR(0,6)];}},
+  money:{label:'Money 원',gen(){const n=_sdR(1,100)*100;return{p:'₩'+n.toLocaleString(),a:_sdSino(n)+' 원',alts:[_sdSino(n)+'원']};},d(){return _sdSino(_sdR(1,100)*100)+' 원';}},
+};
+const _sdNorm=s=>(s||'').replace(/\s/g,'');
+let _sd={cat:'sino',input:'tap',score:0,combo:0,correct:0,total:0,q:null,accept:[],timeLeft:60,timer:null,running:false,nextT:null,log:[]};
+function speedOpen(){ const m=document.querySelector('.sd-modal'); if(m)m.classList.remove('sd-ok','sd-bad'); document.getElementById('speed-overlay').style.display='flex'; sdSetup(); }
+function speedClose(){ _sd.running=false; if(_sd.timer){clearInterval(_sd.timer);_sd.timer=null;} document.getElementById('speed-overlay').style.display='none'; }
+async function sdSetup(){
+  _sd.running=false; if(_sd.timer){clearInterval(_sd.timer);_sd.timer=null;}
+  let best={}; try{ best=((await (await fetch('/speed_scores')).json()).scores)||{}; }catch(e){}
+  const cats=Object.entries(SD_CATS).map(([id,c])=>{
+    const e=best[id+':blitz'];
+    const b=e?`<span class="sd-best">best ${e.best} · ${e.plays||0}×</span>`:'';
+    return `<button class="sd-cat ${_sd.cat===id?'sel':''}" onclick="_sd.cat='${id}';sdSetup()"><span>${c.label}</span>${b}</button>`;
+  }).join('');
+  document.getElementById('sd-screen').innerHTML=`
+    <div class="sd-title">⚡ Speed Drill</div>
+    <div class="sd-sub">Answer as fast as you can — 60 seconds. Build automaticity on the core.</div>
+    <div class="sd-cats">${cats}</div>
+    <div class="sd-inrow">Input:
+      <button class="sd-tog ${_sd.input==='tap'?'sel':''}" onclick="_sd.input='tap';sdSetup()">Tap</button>
+      <button class="sd-tog ${_sd.input==='type'?'sel':''}" onclick="_sd.input='type';sdSetup()">Type (Korean keyboard)</button>
+    </div>
+    <button class="sd-start" onclick="sdStart()">Start ▶</button>`;
+}
+function sdStart(){
+  _sd.score=0;_sd.combo=0;_sd.correct=0;_sd.total=0;_sd.timeLeft=60;_sd.running=true;_sd.log=[];_sd.nextT=null;
+  if(_sd.timer)clearInterval(_sd.timer);
+  _sd.timer=setInterval(()=>{ _sd.timeLeft--; const t=document.getElementById('sd-time'); if(t)t.textContent=_sd.timeLeft+'s'; if(_sd.timeLeft<=0) sdEnd(); },1000);
+  sdNextQ();
+}
+function sdNextQ(){
+  if(!_sd.running) return;
+  const c=SD_CATS[_sd.cat]; _sd.q=c.gen();
+  _sd.accept=[_sdNorm(_sd.q.a)].concat((_sd.q.alts||[]).map(_sdNorm));
+  let input='';
+  if(_sd.input==='tap'){
+    const opts=[_sd.q.a]; let g=0;
+    while(opts.length<4 && g++<60){ const d=c.d(); if(!opts.includes(d)) opts.push(d); }
+    for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+    input=`<div class="sd-opts">${opts.map(o=>`<button class="sd-opt" onclick="sdAnswer(this.dataset.v)" data-v="${o.replace(/"/g,'&quot;')}">${esc(o)}</button>`).join('')}</div>`;
+  }else{
+    input=`<div class="sd-typewrap"><input id="sd-input" class="sd-typein" autocomplete="off" autocapitalize="off" placeholder="답" onkeydown="if(event.key==='Enter'){sdAnswer(this.value);this.value='';}"><button class="sd-submit" onclick="const i=document.getElementById('sd-input');sdAnswer(i.value);i.value='';">↵</button></div>`;
+  }
+  document.getElementById('sd-screen').innerHTML=`
+    <div class="sd-hud"><span id="sd-time">${_sd.timeLeft}s</span><span id="sd-score">${_sd.score}</span><span id="sd-combo">${_sd.combo>1?'🔥'+_sd.combo:''}</span></div>
+    <div class="sd-prompt">${esc(_sd.q.p)}</div>
+    <div id="sd-fb" class="sd-fb"></div>${input}`;
+  const inp=document.getElementById('sd-input'); if(inp) inp.focus();
+}
+function sdAnswer(val){
+  if(!_sd.running || !_sd.q) return;
+  const q=_sd.q; _sd.q=null;                              // lock immediately — no double-answer/skip
+  if(_sd.nextT){ clearTimeout(_sd.nextT); _sd.nextT=null; }
+  _sd.total++;
+  const ok=_sd.accept.includes(_sdNorm(val));
+  _sd.log.push({p:q.p, a:q.a, given:(val||'').trim(), ok});
+  sdFlash(ok);
+  if(ok){ _sd.correct++; _sd.combo++; _sd.score+=100+(_sd.combo-1)*20; _sd.nextT=setTimeout(sdNextQ,110); }
+  else { _sd.combo=0; const fb=document.getElementById('sd-fb'); if(fb)fb.innerHTML=`<span class="sd-x">✗ ${esc(q.a)}</span>`; _sd.nextT=setTimeout(sdNextQ,850); }
+  const sc=document.getElementById('sd-score'); if(sc)sc.textContent=_sd.score;
+  const cb=document.getElementById('sd-combo'); if(cb)cb.textContent=_sd.combo>1?'🔥'+_sd.combo:'';
+}
+function sdFlash(ok){
+  const m=document.querySelector('.sd-modal'); if(!m) return;
+  m.classList.remove('sd-ok','sd-bad'); void m.offsetWidth;   // reflow so the animation restarts
+  m.classList.add(ok?'sd-ok':'sd-bad');
+}
+async function sdEnd(){
+  _sd.running=false; if(_sd.timer){clearInterval(_sd.timer);_sd.timer=null;}
+  if(_sd.nextT){clearTimeout(_sd.nextT);_sd.nextT=null;}
+  let record=false,best=_sd.score,plays=0;
+  try{ const r=await (await fetch('/speed_scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:_sd.cat,mode:'blitz',score:_sd.score})})).json(); record=r.record; best=r.best; plays=r.plays; }catch(e){}
+  const acc=_sd.total?Math.round(100*_sd.correct/_sd.total):0;
+  const review=_sd.log.map(r=>`<div class="sd-rrow ${r.ok?'':'sd-rbad'}"><span class="sd-rp">${esc(r.p)}</span><span class="sd-rg">${esc(r.given||'—')}</span><span class="sd-rc">${r.ok?'✓':esc(r.a)}</span></div>`).join('');
+  document.getElementById('sd-screen').innerHTML=`
+    <div class="sd-title">${record?'🏆 New best!':"Time's up!"}</div>
+    <div class="sd-endscore">${_sd.score}</div>
+    <div class="sd-sub">${_sd.correct}/${_sd.total} correct · ${acc}% accuracy · best ${best} · ${plays} plays</div>
+    <div class="sd-endbtns"><button class="sd-start" onclick="sdStart()">Play again ▶</button><button class="sd-tog" onclick="sdSetup()">Change category</button></div>
+    ${_sd.log.length?`<div class="sd-rvhead">Review — ${_sd.log.length} answered (prompt · your answer · correct)</div><div class="sd-review">${review}</div>`:''}`;
+}
+
+// ── Blaze-course coverage tracker (SE landing) — "X of N sections done" per course ──
+let _ccCache={};
+async function renderCourseCoverage(){
+  const slot=document.getElementById('course-coverage'); if(!slot) return;
+  try{
+    const courses=((await (await fetch('/course_coverage')).json()).courses)||[];
+    if(!courses.length){ slot.innerHTML=''; return; }
+    courses.forEach(c=>{ _ccCache[c.id]=c.sections.map(s=>s.title); });
+    slot.innerHTML='<div class="lp-head">📚 Course coverage</div>'+courses.map(c=>{
+      const pct=c.total?Math.round(100*c.done/c.total):0;
+      const secs=c.sections.map((s,i)=>`<label class="cc-item ${s.done?'cc-done':''}"><input type="checkbox" ${s.done?'checked':''} onchange="toggleCourseSection('${c.id}',${i})"><span>${esc(s.title)}</span></label>`).join('');
+      return `<div class="cc-course">
+        <div class="cc-head" onclick="this.closest('.cc-course').classList.toggle('cc-open')">
+          <span class="cc-title">${esc(c.title)}</span><span class="cc-count">${c.done}/${c.total}</span>
+          <div class="cc-bar"><span style="width:${pct}%"></span></div>
+        </div>
+        <div class="cc-list">${secs}</div>
+      </div>`;
+    }).join('');
+  }catch(e){ slot.innerHTML=''; }
+}
+async function toggleCourseSection(course, idx){
+  const section=(_ccCache[course]||[])[idx]; if(section==null) return;
+  try{ await fetch('/course_coverage/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course,section})}); await renderCourseCoverage(); }catch(e){}
+}
+
+// Refresh ONLY the Anki panel slot (due count etc.) — used after closing the reviewer so the
+// lesson strip isn't blanked and reloaded.
+async function refreshAnkiPanel(){
+  const slot=document.getElementById('anki-panel');
+  if(!slot) return;
+  try{ slot.innerHTML=await _ankiPanel(); }catch(e){ slot.innerHTML=''; }
+}
+
+// Patch ✦ + maturity tooltips onto the already-painted Korean strip (async, non-blocking).
+async function applyKoreanMaturity(){
+  let mat={};
+  try{ mat=((await (await fetch('/korean_maturity')).json()).maturity)||{}; }catch(e){ return; }
+  for(const key in mat){   // keys are "u{unit}l{lesson}"
+    const cell=document.getElementById('lp-cell-'+key);
+    if(!cell) continue;    // that lesson's cell isn't on screen (tab switched / different unit)
+    const m=mat[key];
+    if(!m||!m.total) continue;
+    cell.title=cell.title+` · ${m.mature}/${m.total} cards mature (${m.mature_pct}%)`;
+    // ✦ = SRS-consolidated: every card for this lesson is mature (ivl≥21d) in Anki.
+    if(m.consolidated&&!cell.querySelector('.lp-star')){
+      cell.insertAdjacentHTML('beforeend','<span class="lp-star" title="Vocab consolidated in long-term memory">✦</span>');
+    }
+  }
 }
 
 function showChat(){
   document.getElementById('home').classList.remove('visible');
   document.getElementById('landing').classList.remove('visible');
   document.getElementById('history').classList.remove('visible');
+  document.getElementById('backlog').classList.remove('visible');document.getElementById('todos').classList.remove('visible');document.getElementById('projects').classList.remove('visible');
   document.getElementById('chat').style.display='flex';
   document.getElementById('chat').style.flexDirection='column';
   document.getElementById('chat').style.flex='1';
@@ -1520,11 +2092,179 @@ async function saveSolution(){
 }
 
 // ── DSA roadmap (topic dependency map + saved solutions) ──
+async function showBacklog(){
+  document.getElementById('home').classList.remove('visible');
+  document.getElementById('landing').classList.remove('visible');
+  document.getElementById('history').classList.remove('visible');
+  document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('chat').style.display='none'; updateEditorPane();
+  document.getElementById('todos').classList.remove('visible');
+  document.getElementById('backlog').classList.add('visible');
+  document.getElementById('inp-area').style.display='none';
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  clearVocab(); setVocabTabVisible(false);
+  await saveCurrent();
+  msgs=[]; currentTrack='';
+  renderBacklog();
+}
+async function renderBacklog(){
+  try{
+    const d=await (await fetch('/backlog')).json();
+    document.getElementById('bl-body').innerHTML = md(d.markdown || '_(backlog is empty)_');
+  }catch(e){ document.getElementById('bl-body').innerHTML='<p>Could not load the backlog.</p>'; }
+}
+async function captureBacklog(){
+  const inp=document.getElementById('bl-input');
+  const text=(inp.value||'').trim();
+  if(!text) return;
+  inp.disabled=true;
+  try{
+    await fetch('/backlog/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+    inp.value=''; await renderBacklog();
+  }catch(e){}
+  finally{ inp.disabled=false; inp.focus(); }
+}
+
+// ── To-Do list (interactive; backed by To-Do.md) ──
+let _todosCache=[];
+function _findTodo(id){ return _todosCache.find(t=>t.id===id); }
+async function showProjects(){
+  ['home','landing','history','roadmap','backlog','todos','projects'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.classList.remove('visible');
+  });
+  document.getElementById('chat').style.display='none'; updateEditorPane();
+  document.getElementById('projects').classList.add('visible');
+  document.getElementById('inp-area').style.display='none';
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  clearVocab(); setVocabTabVisible(false);
+  await saveCurrent();
+  msgs=[]; currentTrack='';
+  renderProjects();
+}
+function pjAge(d){
+  if(d===null||d===undefined) return '';
+  if(d===0) return 'today';
+  if(d===1) return 'yesterday';
+  if(d<30) return d+'d ago';
+  if(d<365) return Math.round(d/30)+'mo ago';
+  return (d/365).toFixed(1)+'y ago';
+}
+async function renderProjects(){
+  const body=document.getElementById('pj-body');
+  body.innerHTML='<div class="pj-empty">Reading git…</div>';
+  let d;
+  try{ d=await (await fetch('/projects')).json(); }
+  catch(e){ body.innerHTML='<div class="pj-empty">Could not reach /projects.</div>'; return; }
+  const groups=d.groups||[];
+  if(!groups.length){ body.innerHTML='<div class="pj-empty">No projects registered.<br>Add one to <b>90-Sessions/projects.json</b>.</div>'; return; }
+  let risky=0;
+  let h='';
+  groups.forEach(g=>{
+    h+=`<div class="pj-tier">${esc(g.heading)}</div>`;
+    g.projects.forEach(p=>{
+      if(p.risk) risky++;
+      const cold=(p.days!==null&&p.days>180)?' pj-cold':'';
+      const name=p.url?`<a href="${esc(p.url)}" target="_blank">${esc(p.name)}</a>`:esc(p.name);
+      const live=p.live?`<a class="pj-live" href="${esc(p.live)}" target="_blank">↗ live</a>`:'';
+      let chips='';
+      if(p.risk) chips+=`<span class="pj-chip pj-risk">⚠ ${esc(p.risk)}</span>`;
+      if(p.local_only) chips+=`<span class="pj-chip">local only</span>`;
+      if(p.branch) chips+=`<span class="pj-chip">${esc(p.branch)}</span>`;
+      if(p.days!==null) chips+=`<span class="pj-chip">${pjAge(p.days)}</span>`;
+      if(p.dirty) chips+=`<span class="pj-chip">${p.dirty} uncommitted</span>`;
+      if(p.stack) chips+=`<span class="pj-chip">${esc(p.stack)}</span>`;
+      h+=`<div class="pj-item${cold}">
+        <div class="pj-top"><span class="pj-name">${name}</span>${live}</div>
+        <div class="pj-blurb">${esc(p.blurb)}</div>
+        <div class="pj-meta">${chips}</div>
+      </div>`;
+    });
+  });
+  body.innerHTML=h;
+  const b=document.getElementById('proj-badge');
+  if(b){ b.textContent=risky||''; b.style.display=risky?'inline-block':'none'; }
+}
+async function showTodos(){
+  document.getElementById('home').classList.remove('visible');
+  document.getElementById('landing').classList.remove('visible');
+  document.getElementById('history').classList.remove('visible');
+  document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('backlog').classList.remove('visible');document.getElementById('todos').classList.remove('visible');document.getElementById('projects').classList.remove('visible');
+  document.getElementById('chat').style.display='none'; updateEditorPane();
+  document.getElementById('todos').classList.add('visible');
+  document.getElementById('inp-area').style.display='none';
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  clearVocab(); setVocabTabVisible(false);
+  await saveCurrent();
+  msgs=[]; currentTrack='';
+  renderTodos();
+}
+function updateTodoBadge(todos){
+  const open=(todos||[]).filter(t=>!t.done).length;
+  const b=document.getElementById('todo-badge');
+  if(b){ b.textContent=open||''; b.style.display=open?'inline-block':'none'; }
+}
+async function refreshTodoBadge(){
+  try{ const d=await (await fetch('/todos')).json(); updateTodoBadge(d.todos||[]); }catch(e){}
+}
+function todoItemHtml(t){
+  const due = t.due
+    ? `<span class="td-due td-due-${t.bucket}" onclick="editTodoDue('${t.id}')" title="Change due date">${t.due}</span>`
+    : (t.done ? '' : `<span class="td-due td-adddue" onclick="editTodoDue('${t.id}')" title="Add a due date">＋ due</span>`);
+  return `<div class="td-item ${t.done?'td-done':''}">
+    <span class="td-check" onclick="toggleTodo('${t.id}',${t.done?'false':'true'})" title="${t.done?'Mark not done':'Mark done'}">${t.done?'☑':'☐'}</span>
+    <span class="td-text" onclick="editTodoText('${t.id}')" title="Click to edit">${esc(t.text)}</span>
+    ${due}
+    <span class="td-del" onclick="deleteTodo('${t.id}')" title="Delete">✕</span>
+  </div>`;
+}
+async function renderTodos(){
+  const body=document.getElementById('td-body');
+  try{
+    const d=await (await fetch('/todos')).json();
+    const todos=d.todos||[]; _todosCache=todos; updateTodoBadge(todos);
+    if(!todos.length){ body.innerHTML='<div class="td-empty">No tasks yet — add one above.<br>Your list also lives in <b>To-Do.md</b> in your vault (editable in Obsidian).</div>'; return; }
+    const groups=[['overdue','Overdue'],['today','Today'],['upcoming','Upcoming'],['someday','No date'],['done','Done']];
+    let html='';
+    for(const [key,label] of groups){
+      const items=todos.filter(t=>t.bucket===key);
+      if(!items.length) continue;
+      html+=`<div class="td-group td-group-${key}"><div class="td-group-h">${label}<span class="td-count">${items.length}</span></div>${items.map(todoItemHtml).join('')}</div>`;
+    }
+    body.innerHTML=html;
+  }catch(e){ body.innerHTML='<div class="td-empty">Could not load tasks.</div>'; }
+}
+async function addTodo(){
+  const inp=document.getElementById('td-input'), due=document.getElementById('td-due');
+  const text=(inp.value||'').trim(); if(!text) return;
+  inp.disabled=true;
+  try{ await fetch('/todos/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,due:due.value||''})}); inp.value=''; due.value=''; await renderTodos(); }
+  catch(e){}
+  finally{ inp.disabled=false; inp.focus(); }
+}
+async function toggleTodo(id,done){
+  try{ await fetch('/todos/toggle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,done})}); await renderTodos(); }catch(e){}
+}
+async function deleteTodo(id){
+  const t=_findTodo(id); if(t && !confirm('Delete this task?\n\n'+t.text)) return;
+  try{ await fetch('/todos/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); await renderTodos(); }catch(e){}
+}
+async function editTodoText(id){
+  const t=_findTodo(id); if(!t) return;
+  const v=prompt('Edit task:', t.text); if(v===null || !v.trim()) return;
+  try{ await fetch('/todos/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,text:v,due:t.due})}); await renderTodos(); }catch(e){}
+}
+async function editTodoDue(id){
+  const t=_findTodo(id); if(!t) return;
+  const v=prompt('Due date (YYYY-MM-DD) — leave blank to clear:', t.due||''); if(v===null) return;
+  try{ await fetch('/todos/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,text:t.text,due:v.trim()})}); await renderTodos(); }catch(e){}
+}
+
 async function showRoadmap(){
   document.getElementById('home').classList.remove('visible');
   document.getElementById('landing').classList.remove('visible');
   document.getElementById('history').classList.remove('visible');
-  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');
+  document.getElementById('chat').style.display='none';updateEditorPane();document.getElementById('roadmap').classList.remove('visible');document.getElementById('backlog').classList.remove('visible');document.getElementById('todos').classList.remove('visible');document.getElementById('projects').classList.remove('visible');
   document.getElementById('inp-area').style.display='none';
   document.getElementById('roadmap').classList.add('visible');
   await saveCurrent();
@@ -1618,7 +2358,7 @@ async function startChat(track, mode){
       restoreTrack(track);
       currentTrack=track;
       showChat();
-      send("Resuming — acknowledge the current topic in one sentence and continue from where we left off. Do not repeat any lesson content.");
+      // Silent resume: just load the saved session + lesson state, NO AI call. Type to continue.
     } else {
       // Fallback: no saved session, treat as fresh
       currentTrack=track;
@@ -1663,6 +2403,35 @@ let overviewMeta = {};
 
 function trackMeta(t){ return (overviewData[t]||{}); }
 
+// ── Instance track scoping (a scoped instance, e.g. Dad's, exposes only some tracks) ──
+let ENABLED_TRACKS=['korean','se','dsa','career','review'];
+function trackEnabled(t){ return ENABLED_TRACKS.includes(t); }
+async function loadConfig(){
+  try{
+    const c=await (await fetch('/config')).json();
+    if(c.tracks&&c.tracks.length) ENABLED_TRACKS=c.tracks;
+    if(c.learner){ const tl=document.getElementById('tagline'); if(tl) tl.textContent=c.learner; }
+  }catch(e){}
+  applyTrackScope();
+}
+function applyTrackScope(){
+  const FULL=['korean','se','dsa','career','review'];
+  const scoped=FULL.some(t=>!trackEnabled(t));  // a scoped (e.g. Dad's) instance is missing some tracks
+  FULL.forEach(t=>{
+    const row=document.getElementById('row-'+t);
+    if(row) row.style.display=trackEnabled(t)?'':'none';
+  });
+  // History & Streaks is a cross-track overview (its grid lists every track) — only the full/owner
+  // instance shows it; a scoped instance drops it entirely so it never reveals the other tracks.
+  const hb=document.getElementById('btn-history');
+  if(hb) hb.style.display=scoped?'none':'';
+  // Hide any sidebar section whose track-rows are now all hidden (e.g. "Session" when review is off).
+  document.querySelectorAll('.sb-sec').forEach(sec=>{
+    const rows=sec.querySelectorAll('.track-row');
+    if(rows.length) sec.style.display=[...rows].some(r=>r.style.display!=='none')?'':'none';
+  });
+}
+
 function renderHome(){
   const now = new Date();
   const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -1670,7 +2439,7 @@ function renderHome(){
   document.getElementById('home-date').textContent =
     `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}`;
 
-  const tracks=['korean','se','dsa','career','review'];
+  const tracks=['korean','se','dsa','career','review'].filter(trackEnabled);
   const labels={korean:'Korean',se:'Software Engineering',dsa:'Data Structures & Algorithms',career:'Career & Jobs',review:'Weekly Review'};
   const colors={korean:'var(--korean)',se:'var(--se)',dsa:'var(--dsa)',career:'var(--career)',review:'var(--muted)'};
 
@@ -1685,18 +2454,22 @@ function renderHome(){
     const ankiTxt = anki.available
       ? `${anki.due} due · ${anki.reviewed_week} this week`
       : 'Anki offline';
-    banner.innerHTML = `
-      <div class="goal-stat"><div class="goal-num">${d2t!=null?d2t:'—'}</div><div class="goal-lbl">days to target</div></div>
-      <div class="goal-stat"><div class="goal-num">${apps.sent||0}</div><div class="goal-lbl">applications sent</div></div>
-      <div class="goal-stat"><div class="goal-num">${career.mastered||0}</div><div class="goal-lbl">stories polished</div></div>
-      <div class="goal-stat"><div class="goal-num">${due}</div><div class="goal-lbl">items to review</div></div>
-      <div class="goal-stat"><div class="goal-num" style="font-size:12px;line-height:1.6;font-family:'DM Mono',monospace">${ankiTxt}</div><div class="goal-lbl">korean anki</div></div>`;
+    const stats=[];
+    if(trackEnabled('career')){  // job-target metrics are career-only — hide on a scoped (e.g. Korean) instance
+      stats.push(`<div class="goal-stat"><div class="goal-num">${d2t!=null?d2t:'—'}</div><div class="goal-lbl">days to target</div></div>`);
+      stats.push(`<div class="goal-stat"><div class="goal-num">${apps.sent||0}</div><div class="goal-lbl">applications sent</div></div>`);
+      stats.push(`<div class="goal-stat"><div class="goal-num">${career.mastered||0}</div><div class="goal-lbl">stories polished</div></div>`);
+    }
+    stats.push(`<div class="goal-stat"><div class="goal-num">${due}</div><div class="goal-lbl">items to review</div></div>`);
+    stats.push(`<div class="goal-stat"><div class="goal-num" id="home-anki-num" style="font-size:12px;line-height:1.6;font-family:'DM Mono',monospace">${ankiTxt}</div><div class="goal-lbl">korean anki</div></div>`);
+    banner.innerHTML = stats.join('');
+    _enrichHomeAnki();
   }
 
   // ── Today's plan (server-decided sequencing) ──
   const planEl = document.getElementById('home-plan');
   if(planEl){
-    const plan = overviewMeta.plan || [];
+    const plan = (overviewMeta.plan || []).filter(p=>trackEnabled(p.track));
     planEl.style.display = 'block';
     if(plan.length){
       planEl.innerHTML = `<div class="plan-lbl">Today's plan — server-picked, highest leverage first</div>` +
@@ -1789,6 +2562,8 @@ function updateBuildStamp(b){
   chkAnki();
   setInterval(chkAnki,10000);
   setVocabTabVisible(false);
+  refreshTodoBadge();
+  await loadConfig();   // hide non-enabled tracks before first paint
   renderHome();
   showHome();
 })();

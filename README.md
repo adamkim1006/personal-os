@@ -47,11 +47,21 @@ can't fake durable learning).
 - **In-browser code editor** (CodeMirror) with a sandboxed Python runner + LeetCode-style test cases for the
   DSA track, plus a dependency-graph roadmap and a saved-solutions archive.
 - **Multi-track**: language learning (grammar-first, spaced vocab), SE fundamentals, DSA, and career prep.
+- **Anki integration** — lesson vocabulary is auto-carded from the tutor's own output and pushed over
+  AnkiConnect; an in-app reviewer drives Anki's *real* scheduler (deck counts, due queues, answer
+  buttons) so a single SRS owns scheduling instead of two competing ones.
+- **Multi-instance by environment** — `POS_TRACKS`, `POS_LEARNER_NAME` and `POS_ANKI_*` scope a second
+  deployment to a different learner (say, a single-track instance with its own deck) without forking the
+  code or leaking the first learner's context into the second one's prompts.
+- **Vault-backed to-dos and a capture inbox** — create, edit, complete and restore tasks, and capture
+  backlog items from the app; all of it written back as plain markdown.
+- **Course coverage + speed scoring** — section-level progress across finite courses, and per-turn
+  latency measurement to keep the warm pool honest.
 
 ## Tech stack
 
 Python · FastAPI · Server-Sent Events · the Claude CLI (subprocess, streamed) · vanilla JS + CodeMirror
-front end · an Obsidian (markdown) vault as the data store.
+front end · AnkiConnect for spaced repetition · an Obsidian (markdown) vault as the data store.
 
 ## Architecture notes
 
@@ -70,6 +80,9 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r pos_api/requirements.txt
 uvicorn pos_api.app:app --port 7337 --reload
 ```
+
+Or just `./run.sh`, which frees the port first — signalling uvicorn's supervisor and rebinding in the
+next instruction is a race, so it waits for the socket to actually be released.
 
 The vault path is configured at the top of `personal_os_ui.py`. (Your vault — your notes and progress — is
 your own private data and is not part of this repository.)

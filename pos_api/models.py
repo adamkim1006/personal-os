@@ -30,6 +30,50 @@ class StreamReq(BaseModel):
     code_output: str = ""   # DSA: last run output
 
 
+class CaptureReq(BaseModel):
+    text: str
+
+
+class EaseReq(BaseModel):
+    ease: int = 3
+
+
+class ExplainCardReq(BaseModel):
+    front: str = ""
+    back: str = ""
+
+
+class TodoAddReq(BaseModel):
+    text: str
+    due: str = ""
+
+
+class TodoToggleReq(BaseModel):
+    id: str
+    done: bool = True
+
+
+class TodoIdReq(BaseModel):
+    id: str
+
+
+class TodoEditReq(BaseModel):
+    id: str
+    text: str = ""
+    due: str = ""
+
+
+class CourseToggleReq(BaseModel):
+    course: str
+    section: str
+
+
+class SpeedScoreReq(BaseModel):
+    category: str
+    mode: str = "blitz"
+    score: int = 0
+
+
 class RunCodeReq(BaseModel):
     code: str
     stdin: str = ""

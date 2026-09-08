@@ -2,17 +2,37 @@
 """
 Personal OS — Web UI
 Uses Claude Code SDK (full filesystem access, Max subscription, no API key needed)
-Usage: python3 ~/Desktop/personal_os_ui.py
+Usage: python3 ~/Desktop/personal-os-app/personal_os_ui.py
 Opens at http://localhost:7337
 """
 
-import os, json, subprocess, glob, sys, tempfile, threading
+import os, json, subprocess, glob, sys, tempfile, threading, re
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
 from datetime import date, datetime
 
-VAULT = os.path.expanduser("~/Desktop/Personal_OS")
-ANKI_URL = "http://localhost:8765"
+# Per-instance config via env vars so a SECOND person (e.g. Dad) can run their own copy — their own
+# vault, their own Anki deck, their own AnkiConnect — off the SAME codebase. Defaults reproduce the
+# original single-user setup exactly, so nothing changes for the primary instance.
+VAULT = os.path.expanduser(os.environ.get("POS_VAULT", "~/Desktop/Personal_OS"))
+ANKI_URL = os.environ.get("POS_ANKI_URL", "http://localhost:8765")
+ANKI_DECK = os.environ.get("POS_ANKI_DECK", "Personal OS")
+# Which learning tracks this instance exposes. A scoped instance (e.g. Dad's = "korean") hides the
+# others from the UI AND refuses to build their prompts — so this instance's Claude never sees the
+# personal SE/DSA/Career context (dossiers, resume, job apps, "Adam's lane" checklists). Default = all.
+ALLOWED_TRACKS = [t.strip() for t in os.environ.get("POS_TRACKS", "korean,se,dsa,career,review").split(",") if t.strip()]
+# The learner this instance belongs to. Used in place of a hardcoded "Adam" in prompts + the UI
+# tagline so a second instance (Dad's) never reveals the owner's name/traits to its Claude. Default
+# keeps the original single-user experience unchanged.
+POS_LEARNER_NAME = os.environ.get("POS_LEARNER_NAME", "Adam")
+# Whether this instance auto-creates Anki cards from lesson vocab. Off (POS_ANKI_AUTOCARD=0) for a
+# learner who reviews their OWN deck (e.g. Dad's Topik6000) — the app still shows vocab + drives the
+# in-app reviewer on POS_ANKI_DECK, it just never writes cards. Default on (original behavior).
+POS_ANKI_AUTOCARD = os.environ.get("POS_ANKI_AUTOCARD", "1") != "0"
+
+def track_allowed(track):
+    """True if this instance serves `track` (empty/general is always allowed)."""
+    return (not track) or (track in ALLOWED_TRACKS)
 PORT = 7337
 
 # ── Data layer: atomic writes + visible failures ──────────────────────────────
@@ -86,7 +106,7 @@ def build_info():
         "file": SERVER_FILE,
         "port": PORT,
         # Correct restart command post-cutover (the app is uvicorn now, not `python3 …`).
-        "restart_cmd": f"lsof -ti:{PORT} | xargs kill; (cd ~/Desktop && .pos-venv/bin/uvicorn pos_api.app:app --port {PORT} --reload)",
+        "restart_cmd": f"lsof -ti:{PORT} | xargs kill; (cd ~/Desktop/personal-os-app && ~/Desktop/.pos-venv/bin/uvicorn pos_api.app:app --port {PORT} --reload)",
     }
 
 # ── DSA code runner ────────────────────────────────────────────────────────────
@@ -258,7 +278,7 @@ def latest_notes(folder, exclude=("template","Index","README"), n=3):
 
 def add_anki_card(front, back, tags=None):
     note = {
-        "deckName": "Personal OS", "modelName": "Basic",
+        "deckName": ANKI_DECK, "modelName": "Basic",
         "fields": {"Front": front, "Back": back},
         "options": {"allowDuplicate": False},
     }
@@ -296,7 +316,7 @@ def anki_running():
 # worst failure for a retention system. Instead, any card that fails to add is persisted
 # to pending-anki.json and flushed automatically the next time Anki is reachable.
 
-PENDING_ANKI_PATH = os.path.join(os.path.expanduser("~/Desktop/Personal_OS"), "90-Sessions", "pending-anki.json")
+PENDING_ANKI_PATH = os.path.join(VAULT, "90-Sessions", "pending-anki.json")
 
 def _load_pending_anki():
     try:
@@ -485,27 +505,67 @@ def get_korean_lesson():
     except Exception:
         return 1, 1
 
+def _htsk_mapped():
+    """{unit: highest mapped lesson} from htsk-urls.json — the curriculum's current extent. Defines
+    how far the pointer can advance and which units the progress strip renders. Falls back to Unit 1
+    (L1–25) if the map can't be read."""
+    try:
+        with open(HTSK_URLS_PATH) as f:
+            urls = json.load(f)
+    except Exception:
+        return {1: 25}
+    per = {}
+    for k in urls:
+        m = re.match(r"u(\d+)l(\d+)$", k)
+        if m:
+            u, l = int(m.group(1)), int(m.group(2))
+            per[u] = max(per.get(u, 0), l)
+    return per or {1: 25}
+
+def _next_htsk(unit, lesson, mapped):
+    """Lesson to serve AFTER completing (unit, lesson): next lesson in the unit, else roll to the
+    next mapped unit's L1, else stay put (end of mapped curriculum)."""
+    if lesson < mapped.get(unit, 0):
+        return (unit, lesson + 1)
+    later = sorted(u for u in mapped if u > unit)
+    return (later[0], 1) if later else (unit, lesson)
+
+def korean_curriculum():
+    """Ordered curriculum extent for the UI: [{'unit': u, 'lessons': n}, ...] from htsk-urls.json."""
+    mapped = _htsk_mapped()
+    return [{"unit": u, "lessons": mapped[u]} for u in sorted(mapped)]
+
 def current_korean_lesson():
-    """The lesson to teach now = (highest COMPLETED HTSK lesson) + 1, default 1.
-    Derived from progress so it AUTO-ADVANCES as lessons complete — the next session always loads
-    the right page, with no manual pointer to fall out of sync. Capped at the mapped range (Unit 1).
+    """The (unit, lesson) to teach now — the lesson AFTER the highest COMPLETED one, rolling ACROSS
+    units and bounded by the mapped curriculum (htsk-urls.json). Defaults to the first mapped lesson.
+    Derived from progress so it AUTO-ADVANCES as lessons complete; the next session always loads the
+    right page with no manual pointer to drift.
 
     COMPLETION GATE (server-enforced): a lesson advances once the tutor has JUDGED it — status
     'mastered', 'needs_review' (studied but shaky), or 'pending_mastery' (a same-day mastery claim).
     A shaky lesson does NOT block new material — it stays in the spaced warm-up rotation. Only a
     plain 'in_progress' (incomplete/abandoned session, no judgment) is re-served. The "New lesson"
     button (advance_korean_lesson) is the deterministic override for that last case."""
-    import re
-    maxn = 0
+    mapped = _htsk_mapped()
+    best = None  # highest completed (unit, lesson), by natural order
     for it in load_progress().get("korean", {}).get("items", []):
-        m = re.match(r"htsk-u1-l(\d+)\b", (it.get("id") or ""))
-        # A lesson counts as "done — advance past it" once the tutor has JUDGED it: mastered,
-        # pending_mastery (a same-day mastery claim), OR needs_review (studied but shaky). A shaky
-        # lesson no longer BLOCKS new material — it stays in the spaced warm-up rotation until solid.
-        # Only a plain 'in_progress' (an incomplete/abandoned session, no judgment) is re-served.
+        m = re.match(r"htsk-u(\d+)-l(\d+)\b", (it.get("id") or ""))
+        # "done — advance past it" = tutor JUDGED it (mastered / pending_mastery / needs_review).
+        # A plain 'in_progress' (abandoned session) is NOT counted, so it's re-served.
         if m and (it.get("status") in ("mastered", "needs_review") or it.get("pending_mastery")):
-            maxn = max(maxn, int(m.group(1)))
-    return (1, min(maxn + 1, 25)) if maxn else (1, 1)
+            key = (int(m.group(1)), int(m.group(2)))
+            if best is None or key > best:
+                best = key
+    if best is None:
+        return (min(mapped), 1)
+    return _next_htsk(best[0], best[1], mapped)
+
+def _korean_lesson_tag():
+    """The `htsk-uU-lL` tag for the lesson being drilled THIS session (the pointer set at session
+    start). Stamped on every Korean Anki card — including the model-driven VOCAB/ANKI_CARDS paths —
+    so per-lesson maturity (korean_lesson_maturity) has a complete, uniform index to read."""
+    u, l = get_korean_lesson()
+    return f"htsk-u{u}-l{l}"
 
 def set_korean_lesson(unit, lesson):
     try:
@@ -739,9 +799,12 @@ def record_progress(track, item):
     return stored
 
 def migrate_progress():
-    """One-time data upgrade at startup: backfill days_reviewed, and demote any
-    'mastered' that was never confirmed after a delay (first_seen == last_reviewed)
-    to in_progress + pending_mastery so the scheduler verifies it tomorrow."""
+    """One-time data upgrade at startup: backfill days_reviewed; demote unconfirmed 'mastered' to
+    pending; and the COMPLETION GATE — a Korean lesson studied across >=2 distinct days that's still
+    'in_progress' means the tutor never emitted a completion judgment, so the server promotes it to
+    'needs_review'. This makes real study always register (and the lesson pointer advance) without
+    depending on a soft prompt directive. It never touches the lesson currently being served, and never
+    fabricates 'mastered' (that still requires a real later-day retrieval)."""
     data = load_progress()
     changed = False
     for t in TRACKS:
@@ -754,6 +817,17 @@ def migrate_progress():
                 it["status"] = "in_progress"
                 it["pending_mastery"] = True
                 changed = True
+    # Completion gate (Korean lessons): promote lingering, genuinely-studied 'in_progress' lessons.
+    try:
+        _cu, _cl = get_korean_lesson()
+        _current_id = f"htsk-u{_cu}-l{_cl}"
+    except Exception:
+        _current_id = ""
+    for it in data["korean"]["items"]:
+        if (it.get("status") == "in_progress" and it.get("days_reviewed", 1) >= 2
+                and it.get("id") != _current_id):
+            it["status"] = "needs_review"
+            changed = True
     if changed:
         _save_progress(data)
 
@@ -942,7 +1016,7 @@ def _anki_call(action, params=None):
 
 def anki_review_stats():
     """Due count + reviews this week in the Personal OS deck. available=False if offline."""
-    deck = "Personal OS"
+    deck = ANKI_DECK
     try:
         due = _anki_call("findCards", {"query": f'deck:"{deck}" is:due'})
         recent = _anki_call("findCards", {"query": f'deck:"{deck}" rated:7'})
@@ -954,10 +1028,171 @@ def anki_review_stats():
     except Exception:
         return {"available": False, "due": 0, "reviewed_week": 0}
 
+def _anki_clean(s):
+    """Strip a card field/side down to readable text: drop [sound:] refs, <style>/<script>, and tags."""
+    if not s:
+        return ""
+    import html as _htmlmod
+    s = re.sub(r"\[sound:[^\]]*\]", "", s)        # audio file refs
+    s = re.sub(r"\[anki:[^\]]*\]", "", s)          # TTS/playback markers, e.g. [anki:play:q:0]
+    s = re.sub(r"(?is)<(style|script)[^>]*>.*?</\1>", " ", s)
+    s = re.sub(r"(?is)<[^>]+>", " ", s)
+    return re.sub(r"\s+", " ", _htmlmod.unescape(s)).strip()
+
+def _anki_card_text(cur):
+    """(front, back, has_audio) for a guiCurrentCard result — taken from the card's RENDERED
+    question/answer so it matches exactly what Anki shows, for ANY note type (not just 2-field
+    Basic). Anki's answer HTML is question + <hr id=answer> + back, so we keep only the back half.
+    Falls back to the first two raw fields if the rendered sides are unavailable."""
+    q = cur.get("question") or ""
+    a = cur.get("answer") or ""
+    has_audio = any(m in q or m in a for m in ("[sound:", "[anki:play", "[anki:tts"))
+    parts = re.split(r"(?is)<hr[^>]*\bid=[\"']?answer[\"']?[^>]*>", a)
+    back_html = parts[-1] if len(parts) > 1 else a
+    front, back = _anki_clean(q), _anki_clean(back_html)
+    if (not front or not back) and cur.get("fields"):
+        fields = sorted(cur["fields"].items(), key=lambda kv: kv[1].get("order", 0))
+        vals = [v.get("value", "") for _, v in fields]
+        front = front or _anki_clean(vals[0] if vals else "")
+        back = back or _anki_clean(vals[1] if len(vals) > 1 else "")
+    return front, back, has_audio
+
+def anki_deck_counts(deck=ANKI_DECK):
+    """New / Learning / Review counts for the deck (+ its sub-decks), matching Anki's deck screen."""
+    try:
+        all_decks = _anki_call("deckNames").get("result", []) or []
+        scope = [d for d in all_decks if d == deck or d.startswith(deck + "::")] or [deck]
+        ds = _anki_call("getDeckStats", {"decks": scope}).get("result", {}) or {}
+        n = l = r = 0
+        for _id, dd in ds.items():
+            n += dd.get("new_count", 0); l += dd.get("learn_count", 0); r += dd.get("review_count", 0)
+        return {"new": n, "learn": l, "review": r}
+    except Exception:
+        return {"new": 0, "learn": 0, "review": 0}
+
+def anki_health(deck=ANKI_DECK):
+    """Rich Anki readout via AnkiConnect: due, reviewed this week, total / mature / new / leech counts,
+    mature %, and the card currently open in the reviewer. available=False if Anki is offline."""
+    if not anki_running():
+        return {"available": False}
+    def count(query):
+        try:
+            return len(_anki_call("findCards", {"query": query}).get("result", []) or [])
+        except Exception:
+            return 0
+    q = f'deck:"{deck}"'
+    total = count(q)
+    mature = count(q + " prop:ivl>=21")
+    stats = {
+        "available": True, "deck": deck, "total": total,
+        "due": count(q + " is:due"),
+        "mature": mature,
+        "new": count(q + " is:new"),
+        "leeches": count(q + " tag:leech"),
+        "reviewed_week": count(q + " rated:7"),
+        "added_week": count(q + " added:7"),
+        "mature_pct": round(100 * mature / total) if total else 0,
+        "current": None,
+    }
+    stats["young"] = max(0, total - stats["new"] - mature)
+    # New / Learning / Review — the exact trio Anki shows on the deck screen (respecting daily limits),
+    # aggregated across the deck AND its sub-decks so it matches the parent row.
+    _c = anki_deck_counts(deck)
+    stats["new_count"], stats["learn_count"], stats["review_count"] = _c["new"], _c["learn"], _c["review"]
+    try:
+        cur = _anki_call("guiCurrentCard").get("result")
+        if isinstance(cur, dict):
+            f, b, _ = _anki_card_text(cur)
+            stats["current"] = {"deck": cur.get("deckName", ""), "front": f, "back": b}
+    except Exception:
+        pass
+    return stats
+
+def korean_lesson_maturity(deck=ANKI_DECK):
+    """Per-lesson SRS maturity for the Korean track: for each mapped htsk-uU-lN, how many of its Anki
+    cards are MATURE (interval >= 21d, Anki's own threshold). Read-only — feeds a non-destructive
+    ✦ indicator on the lesson strip so a 'mastered' lesson whose vocab has actually stuck to
+    long-term memory is visually distinguished from one only recently learned. Never changes
+    progress/mastery state (that stays tutor-judged); this is a view on top.
+
+    Cards are matched by BOTH the plain lesson tag and the legacy `item:` form so no card is
+    missed. mature=all → the lesson's vocab is fully consolidated."""
+    if not anki_running():
+        return {}
+    def count(query):
+        try:
+            return len(_anki_call("findCards", {"query": query}).get("result", []) or [])
+        except Exception:
+            return 0
+    out = {}
+    for u, maxl in _htsk_mapped().items():
+        for n in range(1, maxl + 1):
+            tag = f"htsk-u{u}-l{n}"
+            sel = f'(tag:{tag} OR tag:item:{tag})'
+            total = count(f'deck:"{deck}" {sel}')
+            if not total:
+                continue
+            mature = count(f'deck:"{deck}" {sel} prop:ivl>=21')
+            out[f"u{u}l{n}"] = {"total": total, "mature": mature,
+                                "mature_pct": round(100 * mature / total),
+                                "consolidated": mature == total}
+    return out
+
+def _anki_current():
+    """Parse the card currently in the Anki reviewer (guiCurrentCard) into a compact dict, or None."""
+    try:
+        cur = _anki_call("guiCurrentCard").get("result")
+    except Exception:
+        return None
+    if not isinstance(cur, dict):
+        return None
+    front, back, has_audio = _anki_card_text(cur)
+    return {
+        "cardId": cur.get("cardId"),
+        "front": front,
+        "back": back,
+        "hasAudio": has_audio,
+        "deck": cur.get("deckName", ""),
+        "buttons": cur.get("buttons", []) or [],
+        "nextReviews": cur.get("nextReviews", []) or [],
+    }
+
+def anki_review_start(deck=ANKI_DECK):
+    """Open Anki's reviewer on the deck and return the current card. Drives the in-app reviewer."""
+    if not anki_running():
+        return {"available": False}
+    try:
+        _anki_call("guiDeckReview", {"name": deck})
+    except Exception:
+        return {"available": False}
+    prewarm_explain()  # boot a Haiku process now so 💡 is instant during the session
+    return {"available": True, "card": _anki_current(), "counts": anki_deck_counts(deck)}
+
+def anki_review_show():
+    """Flip the current card to its answer side (needed before it can be graded)."""
+    try:
+        _anki_call("guiShowAnswer")
+    except Exception:
+        pass
+    return {"card": _anki_current()}
+
+def anki_review_answer(ease):
+    """Grade the current card (ease 1=Again, 2=Hard, 3=Good, 4=Easy), then return the next card."""
+    try:
+        ease = int(ease)
+    except Exception:
+        ease = 3
+    ease = min(4, max(1, ease))
+    try:
+        _anki_call("guiAnswerCard", {"ease": ease})
+    except Exception:
+        pass
+    return {"card": _anki_current(), "counts": anki_deck_counts()}
+
 def anki_due_item_ids():
     """Return the set of Korean progress item ids that have due Anki cards, via card tags.
     Cards are tagged `item:<id>` when created. Empty set if Anki offline or untagged."""
-    deck = "Personal OS"
+    deck = ANKI_DECK
     try:
         due = _anki_call("findCards", {"query": f'deck:"{deck}" is:due'})
         card_ids = due.get("result", []) or []
@@ -1294,6 +1529,263 @@ frontmatter: title, tracks, concepts, hook, status. Tag ONLY with concept ids th
 exist in the shared vocabulary below; if one is missing, create the id and emit PREREQ/PROGRESS
 so cases and curriculum share one index. Flag any claim you cannot verify from the repo."""
 
+BACKLOG_PATH = "Learning-Backlog.md"
+
+def read_backlog():
+    return read_file(BACKLOG_PATH, "")
+
+def backlog_capture(text):
+    """Append a captured item under the '📥 Capture' marker in Learning-Backlog.md (server-owned write)."""
+    text = (text or "").strip()
+    if not text:
+        return False
+    path = os.path.join(VAULT, BACKLOG_PATH)
+    try:
+        with open(path, encoding="utf-8") as f:
+            content = f.read()
+    except Exception:
+        return False
+    item = f"- 📥 {text}  _(captured {date.today()})_"
+    marker = "- 📥 _drop new links/topics here as they pop up…_"
+    content = content.replace(marker, item + "\n" + marker, 1) if marker in content \
+        else content.rstrip() + "\n" + item + "\n"
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return True
+    except Exception:
+        return False
+
+# ── To-Do list ────────────────────────────────────────────────────────────────
+# A real task list living alongside the learning backlog — the "one-stop shop" surface. Stored as
+# markdown in To-Do.md in Obsidian Tasks-plugin format (- [ ] text 📅 due ✅ done ^id) so it's fully
+# editable inside Obsidian too. Server owns the writes; each item gets a stable ^tN block-id so
+# toggle/delete/edit stay reliable even as text changes or the file is hand-edited.
+TODO_PATH = "To-Do.md"
+_TODO_HEADER = ("# ✅ To-Do\n\n"
+                "_Your one-stop task list. Editable here or in Obsidian (Tasks-plugin compatible)._\n")
+
+def _parse_todos(content):
+    todos = []
+    for line in (content or "").splitlines():
+        m = re.match(r"^\s*-\s*\[([ xX])\]\s*(.*)$", line)
+        if not m:
+            continue
+        done = m.group(1).lower() == "x"
+        body = m.group(2)
+        idm = re.search(r"\s*\^(t\d+)\s*$", body)
+        tid = idm.group(1) if idm else None
+        if idm:
+            body = body[:idm.start()]
+        dd = re.search(r"✅\s*(\d{4}-\d{2}-\d{2})", body)
+        done_date = dd.group(1) if dd else ""
+        if dd:
+            body = body[:dd.start()] + body[dd.end():]
+        du = re.search(r"\U0001F4C5\s*(\d{4}-\d{2}-\d{2})", body)
+        due = du.group(1) if du else ""
+        if du:
+            body = body[:du.start()] + body[du.end():]
+        todos.append({"id": tid, "text": body.strip(), "done": done,
+                      "due": due, "done_date": done_date})
+    return todos
+
+def _next_todo_id(todos):
+    mx = 0
+    for t in todos:
+        m = re.match(r"t(\d+)$", t.get("id") or "")
+        if m:
+            mx = max(mx, int(m.group(1)))
+    return mx + 1
+
+def _ensure_todo_ids(todos):
+    nid = _next_todo_id(todos)
+    changed = False
+    for t in todos:
+        if not t.get("id"):
+            t["id"] = f"t{nid}"; nid += 1; changed = True
+    return changed
+
+def _todo_line(t):
+    box = "[x]" if t["done"] else "[ ]"
+    parts = [f"- {box} {t['text'].strip()}"]
+    if t.get("due"):
+        parts.append(f"\U0001F4C5 {t['due']}")
+    if t["done"] and t.get("done_date"):
+        parts.append(f"✅ {t['done_date']}")
+    parts.append(f"^{t['id']}")
+    return " ".join(parts)
+
+def _todos_write(todos):
+    open_t = [t for t in todos if not t["done"]]
+    done_t = [t for t in todos if t["done"]]
+    open_t.sort(key=lambda t: (t.get("due", "") == "", t.get("due", "")))
+    done_t.sort(key=lambda t: t.get("done_date", ""), reverse=True)
+    lines = [_TODO_HEADER.rstrip(), ""]
+    lines += [_todo_line(t) for t in open_t]
+    if done_t:
+        lines += ["", "## Done"] + [_todo_line(t) for t in done_t]
+    try:
+        with open(os.path.join(VAULT, TODO_PATH), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        return True
+    except Exception:
+        return False
+
+def _valid_due(due):
+    due = (due or "").strip()
+    return due if re.match(r"^\d{4}-\d{2}-\d{2}$", due) else ""
+
+def read_todos():
+    """Structured to-do items from To-Do.md, sorted, with a computed bucket per item
+    (overdue / today / upcoming / someday / done) for display + grouping. Backfills stable ^tN
+    ids onto any hand-added lines so later mutations are reliable."""
+    todos = _parse_todos(read_file(TODO_PATH, ""))
+    if _ensure_todo_ids(todos):
+        _todos_write(todos)
+    today = date.today().isoformat()
+    for t in todos:
+        if t["done"]:
+            t["bucket"] = "done"
+        elif not t["due"]:
+            t["bucket"] = "someday"
+        elif t["due"] < today:
+            t["bucket"] = "overdue"
+        elif t["due"] == today:
+            t["bucket"] = "today"
+        else:
+            t["bucket"] = "upcoming"
+    # match the file's sort order so the UI and the vault file agree
+    order = {"overdue": 0, "today": 1, "upcoming": 2, "someday": 3, "done": 4}
+    todos.sort(key=lambda t: (order[t["bucket"]], t.get("due", "") or "9999",
+                              "" if t["bucket"] != "done" else "", ))
+    return todos
+
+def add_todo(text, due=""):
+    text = (text or "").strip()
+    if not text:
+        return None
+    todos = _parse_todos(read_file(TODO_PATH, ""))
+    _ensure_todo_ids(todos)
+    new = {"id": f"t{_next_todo_id(todos)}", "text": text, "done": False,
+           "due": _valid_due(due), "done_date": ""}
+    todos.append(new)
+    _todos_write(todos)
+    return new
+
+def toggle_todo(tid, done):
+    todos = _parse_todos(read_file(TODO_PATH, ""))
+    _ensure_todo_ids(todos)
+    hit = False
+    for t in todos:
+        if t.get("id") == tid:
+            t["done"] = bool(done)
+            t["done_date"] = date.today().isoformat() if done else ""
+            hit = True
+    if hit:
+        _todos_write(todos)
+    return hit
+
+def delete_todo(tid):
+    todos = _parse_todos(read_file(TODO_PATH, ""))
+    kept = [t for t in todos if t.get("id") != tid]
+    if len(kept) == len(todos):
+        return False
+    _ensure_todo_ids(kept)
+    _todos_write(kept)
+    return True
+
+def edit_todo(tid, text=None, due=None):
+    todos = _parse_todos(read_file(TODO_PATH, ""))
+    _ensure_todo_ids(todos)
+    hit = False
+    for t in todos:
+        if t.get("id") == tid:
+            if text is not None and text.strip():
+                t["text"] = text.strip()
+            if due is not None:
+                t["due"] = _valid_due(due)
+            hit = True
+    if hit:
+        _todos_write(todos)
+    return hit
+
+# ── Course coverage tracker ─────────────────────────────────────────────────────
+# Lightweight "X of N sections done" for the finite courses Adam is blazing through. The section
+# LIST is derived from the '### ' headings in each course's TL;DR guide (single source of truth); the
+# DONE state is a tiny JSON of checked section titles. Distinct from the SE mastery graph — this is
+# just coverage, so the guides can grow/reorder and the tracker follows automatically.
+COURSE_GUIDES = {
+    "nasser": {"title": "Nasser — Backend Fundamentals",
+               "file": "10-Knowledge/SE/Nasser-Backend-Fundamentals-TLDR.md"},
+    "xu": {"title": "Xu — System Design Interview",
+           "file": "10-Knowledge/SE/System-Design-Interview-TLDR.md"},
+}
+COURSE_COVERAGE_PATH = os.path.join(SESSIONS_DIR, "course-coverage.json")
+
+def _course_sections(course):
+    g = COURSE_GUIDES.get(course)
+    if not g:
+        return []
+    return [ln[4:].strip() for ln in read_file(g["file"], "").splitlines() if ln.startswith("### ")]
+
+def _load_course_coverage():
+    try:
+        with open(COURSE_COVERAGE_PATH) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+def course_coverage():
+    """Per-course ordered sections + done flags + counts, for the SE landing coverage panel."""
+    done = _load_course_coverage()
+    out = []
+    for cid, g in COURSE_GUIDES.items():
+        secs = _course_sections(cid)
+        doneset = set(done.get(cid, []))
+        out.append({"id": cid, "title": g["title"], "total": len(secs),
+                    "done": sum(1 for s in secs if s in doneset),
+                    "sections": [{"title": s, "done": s in doneset} for s in secs]})
+    return out
+
+def toggle_course_section(course, section):
+    if course not in COURSE_GUIDES:
+        return False
+    done = _load_course_coverage()
+    lst = done.get(course, [])
+    done[course] = [s for s in lst if s != section] if section in lst else lst + [section]
+    save_json(COURSE_COVERAGE_PATH, done)
+    return True
+
+# ── Speed Drill scores ──────────────────────────────────────────────────────────
+# The automaticity game runs entirely client-side (deterministic Korean number gen — no LLM on the
+# hot path, zero latency). The server only persists best scores per category+mode.
+SPEED_SCORES_PATH = os.path.join(SESSIONS_DIR, "speed-scores.json")
+
+def speed_scores():
+    try:
+        with open(SPEED_SCORES_PATH) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+def record_speed_score(category, mode, score):
+    scores = speed_scores()
+    key = f"{category}:{mode}"
+    try:
+        score = int(score)
+    except Exception:
+        score = 0
+    entry = scores.get(key)
+    if not isinstance(entry, dict):  # migrate any legacy flat-int score
+        entry = {"best": int(entry) if isinstance(entry, (int, float)) else 0, "plays": 0}
+    prev = int(entry.get("best", 0))
+    record = score > prev
+    entry["best"] = max(prev, score)
+    entry["plays"] = int(entry.get("plays", 0)) + 1
+    scores[key] = entry
+    save_json(SPEED_SCORES_PATH, scores)
+    return {"best": entry["best"], "record": record, "plays": entry["plays"]}
+
 DOSSIERS_DIR = "30-Career/dossiers"
 
 def list_dossiers():
@@ -1484,7 +1976,7 @@ COMPREHENSIBLE-INPUT IMMERSION — current stage: {stage}
 MASKING — critical, get this right:
 - In a DRILL, put the ENTIRE answer in a :::reveal block placed AFTER the :::drill question — NEVER
   inline, never as plain text, never inside the :::drill block. The app masks :::reveal (hidden until
-  Adam clicks "Reveal answer"), so EVERYTHING he must produce/recall goes there: the Korean sentence
+  {POS_LEARNER_NAME} clicks "Reveal answer"), so EVERYTHING he must produce/recall goes there: the Korean sentence
   AND its English AND the pronunciation line. The :::drill block holds ONLY the question + given-vocab
   hints. Exact shape:
   :::drill
@@ -1516,7 +2008,7 @@ def _htsk_source_section(fresh):
                 f"do NOT restate it, DRILL on it) ===\n{src}\n=== END LESSON ===\n")
     url = htsk_url(unit, lesson) or "(no URL mapped for this lesson)"
     return (f"=== HTSK LESSON SOURCE — Unit {unit} Lesson {lesson} ===\n"
-            f"UNAVAILABLE — could not fetch {url}. Tell Adam the live HTSK page couldn't be loaded "
+            f"UNAVAILABLE — could not fetch {url}. Tell {POS_LEARNER_NAME} the live HTSK page couldn't be loaded "
             f"and ASK before teaching from memory.\n")
 
 def _warmup_section(track):
@@ -1553,6 +2045,7 @@ def vault_context(track="", fresh=False):
     # Track-specific sections
     body = ""
     if track == "korean":
+        ku, kl = current_korean_lesson()
         body = f"""
 KOREAN TRACK — grammar-first (HTSK curriculum). Explain the rule fully before examples.
 Drills one at a time, wait for answer, explain the grammar behind each correction.
@@ -1575,21 +2068,21 @@ from a local mirror — never try to fetch it, never offer to "load it next sess
 done and the user wants more, tell them to start a new session; the server auto-advances. Do NOT
 emit a LESSON_START/END block for Korean — the server already captured the verbatim lesson.
 
-ORIENTATION (ocean view) — Adam is a systems thinker; keep him oriented in the whole map.
+ORIENTATION (ocean view) — keep the learner oriented in the whole map (show where each point sits).
 When you START a new grammar point, open with a SHORT orientation (use a :::concept block,
 2-4 lines, NOT a second lesson):
   - where it sits in HTSK (unit/lesson), in one phrase
   - which already-learned grammar it builds on (use the LEARNING GRAPH below)
   - what it unlocks next — name 2-3 future forms (brief exposure is fine even if not yet taught)
-Honor his level: he is at the very start of HTSK (Unit 1). Keep "what's coming" to a small,
-concrete handful — do not dump the whole language graph on a beginner.
+Honor his level: he is currently on HTSK Unit {ku}, Lesson {kl}. Keep "what's coming" to a small,
+concrete handful — don't dump the whole language graph at once.
 
 GRAMMAR FAMILIES — teach forms as connected systems, not isolated facts. When you teach a
 form, briefly show its family so the pattern is visible (one line each, a small markdown
 table works well), marking which member is "today" vs "coming later". Example for -고:
 -고 (today) · -고 있다 (progressive, later) · -고 싶다 (want to, later) · -고 나서 (after, later).
 
-PRONUNCIATION — Adam is bridging reading↔listening. For EACH Korean example sentence, put the
+PRONUNCIATION — to bridge reading↔listening, for EACH Korean example sentence, put the
 natural SPOKEN form (after sound-change rules) in italics on the next line, respelled in Hangul,
 and name the rule when it's the point. Example:
   한국말을 배우고 있어요
@@ -1605,7 +2098,7 @@ VOCAB:{{"unit":"HTSK Unit X — Topic","words":[{{"kor":"사과","eng":"apple","
   LOSES them: no card, no sidebar. Never end a lesson that has new words without a VOCAB block.
 - EVERY word in it becomes an Anki vocab card automatically (server-created — the highest-yield use
   of SRS, so be generous). Include a SHORT natural example sentence (ex) using only grammar/vocab
-  Adam already knows, plus its translation (ex_eng). kor+eng required; ex/ex_eng strongly preferred.
+  the learner already knows, plus its translation (ex_eng). kor+eng required; ex/ex_eng strongly preferred.
 
 {_htsk_source_section(fresh)}
 === KOREAN PROGRESS ===
@@ -1626,7 +2119,11 @@ SE TRACK — conceptual SE: Python, theory/mental-model before code. System desi
 idioms, and software-craftsmanship from his reading (Pragmatic Programmer, etc.). Connect to
 Salesforce equivalents as interview talking points. DSA lives in its OWN track now — do NOT teach
 algorithm problems here; if a topic needs a data structure, reference it and defer the drilling to
-the DSA track. Follow the learning graph: prefer READY topics before blocked ones.
+the DSA track.
+TOPIC ORDERING: If the SE CURRICULUM below declares an **ACTIVE focus** (e.g. a course blaze-through),
+PRIORITIZE it — teach/reinforce the next topic in that course's own order, or grill him on the topic he
+names — and do NOT auto-advance the prereq graph past it. Let Adam drive. The prereq learning graph is
+only the FALLBACK for "what's next?" when there's no active focus and he hasn't specified a topic.
 
 INTERVIEW DEPTH / GRILL MODE — Adam wants to pressure-test that his knowledge holds up under scrutiny
 (he feels insecure about depth; most of it is real but unrehearsed). The BACKEND DEPTH CHECKLIST below is
@@ -1658,6 +2155,9 @@ conceptual SE that's design/architecture patterns (e.g. "varying algorithm at ru
 "decouple producer from consumer" -> pub/sub; "one writer of truth" -> single-source-of-truth).
 Teach the trigger, not just the mechanic, so he recognizes it under interview pressure.
 
+=== SE CURRICULUM (ACTIVE focus first, then roadmap) ===
+{read_file("10-Knowledge/SE/Curriculum.md", "Not built yet.")}
+
 === BACKEND DEPTH CHECKLIST (Adam's lane — grill source of truth) ===
 {read_file("10-Knowledge/SE/Backend-Depth-Checklist.md", "Not built yet.")}
 
@@ -1687,8 +2187,11 @@ Personal OS is his RETRIEVAL & MASTERY layer, NOT his first teacher. Python. Beh
 - DO supplement on request or when he's stuck: give a DIFFERENT angle than NeetCode — an alternative
   explanation, analogy, or short worked micro-example. He specifically wants alternative explanations
   to fill gaps NeetCode leaves, so teaching ON DEMAND is welcome; unprompted lecturing is not.
-- Follow the NeetCode course order + its linked problems (see NEETCODE COURSE MAP below) so you drill
-  exactly what he just watched. If he says he already watched a lesson, skip straight to its problem(s).
+- STRICTLY follow the NeetCode course's suggested problems, IN ORDER, from the NEETCODE COURSE MAP below —
+  do NOT improvise your own problems. Drill exactly what he just watched; if he already watched a lesson,
+  go straight to its suggested problem(s). As he reports the real suggested problems for a lesson (the map
+  has gaps marked "verify in Pro"), record them in the map. AFTER he finishes the "DSA for Beginners"
+  course, transition to the NeetCode 150 (his chosen follow-on; LeetCode 75 is an alternative).
 IF DSA PROGRESS IS EMPTY: this is the first DSA session. Before drilling, write a Neetcode-sequenced
 curriculum to 10-Knowledge/DSA/Curriculum.md (Arrays & Hashing -> Two Pointers -> Sliding Window ->
 Stack -> Binary Search -> Linked List -> Trees -> Tries -> Heap/Priority Queue -> Backtracking ->
@@ -1871,13 +2374,16 @@ def _pending_drill(messages):
 WARM_CLAUDE = os.environ.get("POS_WARM_CLAUDE", "1") != "0"
 _CLAUDE_CMD = ["claude", "--print", "--output-format", "stream-json", "--include-partial-messages",
                "--verbose", "--dangerously-skip-permissions", "--strict-mcp-config", "--setting-sources", "project,local"]
+# Fast model for the in-the-moment card explainer (💡) — latency matters more than depth there.
+EXPLAIN_MODEL = os.environ.get("POS_EXPLAIN_MODEL", "haiku")
 _warm_lock = threading.Lock()
 _warm_proc = None
 
-def _spawn_claude():
+def _spawn_claude(model=None):
     # ISOLATION: --strict-mcp-config + --setting-sources project,local keep ambient MCP/skills/CLAUDE.md
-    # out of a student-facing turn.
-    return subprocess.Popen(_CLAUDE_CMD, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    # out of a student-facing turn. `model` overrides the default (e.g. "haiku" for quick explanations).
+    cmd = _CLAUDE_CMD + (["--model", model] if model else [])
+    return subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, bufsize=1, cwd=VAULT)
 
 def prewarm_claude():
@@ -1915,10 +2421,118 @@ def shutdown_claude_pool():
             except Exception: pass
             _warm_proc = None
 
+# Separate warm pool for the Haiku card-explainer, so 💡 is near-instant (no cold boot). Warmed when
+# the reviewer opens and re-warmed after each explain.
+_warm_explain_lock = threading.Lock()
+_warm_explain_proc = None
+
+def prewarm_explain():
+    """Pre-boot a Haiku process for the card explainer during the user's read/think gap. Never raises."""
+    global _warm_explain_proc
+    if not WARM_CLAUDE:
+        return
+    try:
+        with _warm_explain_lock:
+            if _warm_explain_proc is not None and _warm_explain_proc.poll() is None:
+                return
+            _warm_explain_proc = _spawn_claude(model=EXPLAIN_MODEL)
+    except Exception as e:
+        _log(f"prewarm_explain failed: {type(e).__name__}: {e}")
+        _warm_explain_proc = None
+
+def acquire_explain():
+    """A pre-warmed Haiku process for the explainer; cold-spawn one if none is live."""
+    global _warm_explain_proc
+    if WARM_CLAUDE:
+        with _warm_explain_lock:
+            p = _warm_explain_proc if (_warm_explain_proc is not None and _warm_explain_proc.poll() is None) else None
+            _warm_explain_proc = None
+        if p is not None:
+            return p
+    return _spawn_claude(model=EXPLAIN_MODEL)
+
+def explain_card_stream(front, back):
+    """Ephemeral in-the-moment learning aid for the flashcard currently under review — NOT a card
+    mutation. Streams a compact LLM explainer (example sentences, a mnemonic, how common the word is,
+    nuance) so the student can understand the card as they review it. Read-side coaching only: nothing
+    is written to Anki or the vault, so the determinism boundary (server owns cards + scheduling) is
+    untouched. Deliberately independent of stream_response's drill/PROGRESS machinery — no protocol
+    blocks, no lesson state, just an explanation."""
+    import re as _re
+    def _plain(s):
+        s = _re.sub(r"<br\s*/?>", " ", s or "", flags=_re.I)
+        return _re.sub(r"<[^>]+>", "", s).strip()
+    f, b = _plain(front), _plain(back)
+    if not f and not b:
+        yield f"data: {json.dumps({'type':'text','text':'No card is open.'})}\n\n"
+        return
+    prompt = (
+        "You are a warm, efficient Korean tutor helping a student learn a single vocabulary flashcard "
+        "IN THE MOMENT during spaced-repetition review. Be compact and high-yield — a quick aid, not a "
+        "full lesson.\n\n"
+        f"Card front (Korean): {f}\n"
+        f"Card back (meaning): {b}\n\n"
+        "Reply in tight markdown with short bolded sections:\n"
+        "1. One or two natural example sentences — Korean, then English.\n"
+        "2. A mnemonic / memory hook, but only if a genuinely helpful one exists (skip if it'd be forced).\n"
+        "3. How common or useful the word is in everyday Korean (a quick frequency read).\n"
+        "4. Any key nuance: formality/register, common collocations, or a relevant sound-change rule.\n"
+        "No preamble, no quiz, no follow-up questions — just the explainer."
+    )
+    process = None
+    try:
+        process = acquire_explain()  # pre-warmed Haiku when available; re-warm for the next card
+        prewarm_explain()
+        process.stdin.write(prompt)
+        process.stdin.close()
+        streamed = False
+        full = ""
+        for line in process.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            chunk = ""
+            try:
+                evt = json.loads(line)
+            except Exception:
+                chunk = line
+            else:
+                etype = evt.get("type")
+                if etype == "stream_event":
+                    ev = evt.get("event", {})
+                    if ev.get("type") == "content_block_delta" and ev.get("delta", {}).get("type") == "text_delta":
+                        chunk = ev["delta"].get("text", ""); streamed = True
+                elif etype == "content_block_delta":
+                    d = evt.get("delta", {})
+                    if d.get("type") == "text_delta":
+                        chunk = d.get("text", ""); streamed = True
+                elif etype == "assistant" and not streamed:
+                    chunk = "".join(bl.get("text", "") for bl in evt.get("message", {}).get("content", [])
+                                    if bl.get("type") == "text")
+                elif etype == "result" and not full:
+                    chunk = evt.get("result", "")
+            if not chunk:
+                continue
+            full += chunk
+            yield f"data: {json.dumps({'type':'text','text':chunk})}\n\n"
+        process.wait(timeout=120)
+        if not full:
+            err = (process.stderr.read() or "").strip()
+            yield f"data: {json.dumps({'type':'text','text': err[:200] if err else 'No response.'})}\n\n"
+    except subprocess.TimeoutExpired:
+        if process: process.kill()
+        yield f"data: {json.dumps({'type':'text','text':'Timed out.'})}\n\n"
+    except Exception as e:
+        yield f"data: {json.dumps({'type':'text','text':f'Error: {e}'})}\n\n"
+
 def stream_response(messages, track="", fresh=False, code="", code_output=""):
     """Stream Claude Code output token-by-token via stream-json, then process protocol blocks.
     For DSA, `code`/`code_output` carry the live code-editor contents + last run output so the tutor
     has current visibility into Adam's solution on every turn (can cite line numbers, suggest edits)."""
+    if not track_allowed(track):
+        # Scoped instance: refuse a disallowed track so its (personal) prompt context is never built.
+        yield f"data: {json.dumps({'type':'text','text':'This track is not enabled on this instance.'})}\n\n"
+        return
     context = vault_context(track, fresh=fresh)
 
     conversation = ""
@@ -1981,13 +2595,14 @@ def stream_response(messages, track="", fresh=False, code="", code_output=""):
             if vp:
                 words = [{"kor": k, "eng": e} for k, e in vp]
                 yield f"data: {json.dumps({'type':'vocab','unit':f'Unit {u} Lesson {l}','words':words})}\n\n"
-                added, queued, dup = [], 0, 0
-                for k, e in vp:
-                    st = add_or_queue_anki(k, e, tags=["personal-os", "korean", "vocab", f"htsk-u{u}-l{l}"])
-                    if st == "added": added.append({"front": k, "back": e})
-                    elif st == "duplicate": dup += 1
-                    else: queued += 1
-                yield f"data: {json.dumps({'type':'anki','count':len(added),'queued':queued,'duplicate':dup,'kind':'vocab','cards':added})}\n\n"
+                if POS_ANKI_AUTOCARD:  # off for learners who review their own deck (no card writes)
+                    added, queued, dup = [], 0, 0
+                    for k, e in vp:
+                        st = add_or_queue_anki(k, e, tags=["personal-os", "korean", "vocab", f"htsk-u{u}-l{l}"])
+                        if st == "added": added.append({"front": k, "back": e})
+                        elif st == "duplicate": dup += 1
+                        else: queued += 1
+                    yield f"data: {json.dumps({'type':'anki','count':len(added),'queued':queued,'duplicate':dup,'kind':'vocab','cards':added})}\n\n"
                 server_vocab_done = True
 
     full_text = ""
@@ -2136,8 +2751,11 @@ def stream_response(messages, track="", fresh=False, code="", code_output=""):
                 yield f"data: {json.dumps({'type':'lesson_saved','ok':True})}\n\n"
         except Exception:
             pass
-    elif fresh and track and track not in ("review", "korean") and "LESSON_START" not in full_text:
-        # Fresh lesson but Claude didn't emit a LESSON block — surface the miss
+    elif (fresh and track and track not in ("review", "korean") and "LESSON_START" not in full_text
+          and not _due_for_review(track, limit=3)):
+        # Fresh lesson but Claude didn't emit a LESSON block — surface the miss. SUPPRESSED when a
+        # warm-up was due this turn: the session correctly opens with retrieval, not a new lesson, so
+        # there's legitimately nothing to capture yet (don't cry wolf).
         yield f"data: {json.dumps({'type':'lesson_saved','ok':False})}\n\n"
 
     # PROGRESS — server records ground truth
@@ -2170,14 +2788,16 @@ def stream_response(messages, track="", fresh=False, code="", code_output=""):
                 pass
 
     # ANKI cards — Korean only; tag each card with item:<id> for spaced-repetition mapping
-    if track == "korean":
+    if track == "korean" and POS_ANKI_AUTOCARD:
         block = _extract_balanced(full_text, "ANKI_CARDS:", "[", "]")
         if block:
             try:
                 cards = json.loads(block)
                 added, queued, dup = [], 0, 0
                 for c in cards:
-                    tags = ["personal-os", "korean"]
+                    # Always stamp the current lesson tag so per-lesson maturity has a uniform index;
+                    # keep the explicit item:<id> tag too when the model pins one.
+                    tags = ["personal-os", "korean", _korean_lesson_tag()]
                     if c.get("item"):
                         tags.append(f"item:{c['item']}")
                     st = add_or_queue_anki(c["front"], c["back"], tags=tags)
@@ -2200,7 +2820,7 @@ def stream_response(messages, track="", fresh=False, code="", code_output=""):
             v = json.loads(block)
             words = v.get("words", [])
             yield f"data: {json.dumps({'type':'vocab','unit':v.get('unit',''),'words':words})}\n\n"
-            if track == "korean" and words:
+            if track == "korean" and words and POS_ANKI_AUTOCARD:
                 added, queued, dup = [], 0, 0
                 for w in words:
                     kor = (w.get("kor") or "").strip()
@@ -2213,7 +2833,7 @@ def stream_response(messages, track="", fresh=False, code="", code_output=""):
                         back += f"<br><br><i>{ex}</i>"
                         if ex_eng:
                             back += f"<br>{ex_eng}"
-                    st = add_or_queue_anki(kor, back, tags=["personal-os", "korean", "vocab"])
+                    st = add_or_queue_anki(kor, back, tags=["personal-os", "korean", "vocab", _korean_lesson_tag()])
                     if st == "added":
                         added.append({"front": kor, "back": back})
                     elif st == "duplicate":

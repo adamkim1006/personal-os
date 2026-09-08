@@ -4,7 +4,7 @@ Runs PARALLEL to the legacy stdlib server (personal_os_ui.py on :7337) during mi
 defaults to :7338. It reuses every logic function from personal_os_ui (imported as `core`) and only
 replaces the transport layer.
 
-Run:  cd ~/Desktop && .pos-venv/bin/uvicorn pos_api.app:app --port 7338 --reload
+Run:  cd ~/Desktop/personal-os-app && ~/Desktop/.pos-venv/bin/uvicorn pos_api.app:app --port 7338 --reload
 """
 from contextlib import asynccontextmanager
 
